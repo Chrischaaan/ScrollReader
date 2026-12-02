@@ -1,48 +1,140 @@
-<div class="wrapper">
-  <div class="content">
+<div class="reader-shell">
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <header class="reader-topbar">
+    <div class="location-pill">
+      <span class="book-title">{{ currentBook()?.commonName ?? 'Bibel' }}</span>
+      <span class="separator" aria-hidden="true">·</span>
+      <span class="chapter-badge">Kapitel {{ selectedChapter() }}</span>
+    </div>
+
+    @if (verses().length > 0 && currentVerse(); as verse) {
+      <div class="verse-pill" aria-live="polite">
+        Vers {{ verse.number }} / {{ verses().length }}
+      </div>
+    }
+  </header>
+
+  <div class="progress-track" aria-hidden="true">
+    <div class="progress-fill" [style.width.%]="chapterProgressPercent()"></div>
+  </div>
+
+  <main #stageViewport class="reader-stage">
+    @if (errorMessage(); as error) {
+      <div class="status-card" role="alert">
+        <p class="status-title">Verbindungsproblem</p>
+        <p class="status-text">{{ error }}</p>
+        <button type="button" class="action-btn" (click)="retryLoad()">Erneut versuchen</button>
+      </div>
+    } @else if (isLoading() && verses().length === 0) {
+      <div class="status-card" aria-live="polite">
+        <div class="loader-ring" aria-hidden="true"></div>
+        <p class="status-text">Kapitel wird geladen…</p>
+      </div>
+    }
+
     <swiper-container
       #swiperContainer
-      id="mySwiper"
+      class="verse-swiper"
+      [class.is-hidden]="!!errorMessage() || (isLoading() && verses().length === 0)"
       direction="vertical"
       slides-per-view="1"
-      speed="500"
+      speed="420"
       loop="false"
-      autoHeight="true"
-      navigation="false"
-      pagination="true"
-      (swiperprogress)="onSlideChange($event)"
+      mousewheel="true"
+      keyboard="true"
+      pagination="false"
+      observer="true"
+      observe-parents="true"
+      (swiperslidechange)="onSlideChange($event)"
     >
-      @for (verse of verses; track $index) {
+      @for (slide of slides(); track slide.key) {
         <swiper-slide>
-          <div class="slide-wrapper">
-            <div class="slide-header">
-              <h1>
-                {{ currentBook?.commonName }} {{ form.value.chapter }},
-                {{ verse.number }}
-              </h1>
+          @if (slide.kind === 'boundary') {
+            <div class="boundary-slide">
+              <div class="boundary-card">
+                <span class="boundary-direction">
+                  @if (slide.direction === 'prev') {
+                    {{ slide.target.isBookChange ? '↑ Vorheriges Buch' : '↑ Vorheriges Kapitel' }}
+                  } @else {
+                    {{ slide.target.isBookChange ? '↓ Nächstes Buch' : '↓ Nächstes Kapitel' }}
+                  }
+                </span>
+                <h2 class="boundary-title">
+                  {{ slide.target.book.commonName }} {{ slide.target.chapter }}
+                </h2>
+                <button
+                  type="button"
+                  class="boundary-btn"
+                  (click)="navigateToBoundary(slide.target, slide.direction)"
+                >
+                  {{ slide.direction === 'prev' ? 'Zurück blättern' : 'Weiter lesen' }}
+                </button>
+              </div>
             </div>
-            <div class="slide-body">
-              <div class="verse-text">{{ verse.content }}</div>
-            </div>
-          </div>
+          } @else {
+            <article class="slide-body">
+              <p
+                class="verse-text"
+                [style.--verse-est]="estimateFontSizeCss(slide.verse.content)"
+              >
+                {{ slide.verse.content }}
+              </p>
+            </article>
+          }
         </swiper-slide>
       }
     </swiper-container>
-  </div>
+  </main>
 
-  <form [formGroup]="form" class="form-footer">
-    <label for="book">Buch: </label>
-    <select id="book" [formControl]="form.controls.book">
-      @for (book of books; track $index) {
-        <option [value]="book.id">{{ book.commonName }}</option>
-      }
-    </select>
-    &nbsp;
-    <label for="chapter">Kapitel: </label>
-    <select id="chapter" [formControl]="form.controls.chapter">
-      @for (chapter of chapters; track $index) {
-        <option [value]="chapter">{{ chapter }}</option>
-      }
-    </select>
-  </form>
+  <footer class="reader-dock">
+    <form [formGroup]="form" class="dock-form">
+      <div class="select-group">
+        <label for="book" class="sr-only">Bibelbuch</label>
+        <select id="book" [formControl]="form.controls.book" class="dock-select dock-select-book">
+          @for (book of books(); track book.id) {
+            <option [value]="book.id">{{ book.commonName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="select-group">
+        <label for="chapter" class="sr-only">Kapitel</label>
+        <select
+          id="chapter"
+          [formControl]="form.controls.chapter"
+          class="dock-select dock-select-chapter"
+        >
+          @for (chapter of chapters(); track chapter) {
+            <option [value]="chapter">Kap. {{ chapter }}</option>
+          }
+        </select>
+      </div>
+    </form>
+
+    <div class="dock-nav">
+      <button
+        type="button"
+        class="nav-icon-btn"
+        aria-label="Vorheriger Vers"
+        [disabled]="!previousTarget() && currentVerseIndex() === 0"
+        (click)="goToPreviousSlide()"
+      >
+        ↑
+      </button>
+      <button
+        type="button"
+        class="nav-icon-btn"
+        aria-label="Nächster Vers"
+        [disabled]="!nextTarget() && currentVerseIndex() >= verses().length - 1"
+        (click)="goToNextSlide()"
+      >
+        ↓
+      </button>
+    </div>
+  </footer>
 </div>

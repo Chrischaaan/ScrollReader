@@ -5,9 +5,10 @@
     {
       "name": "app",
       "installMode": "prefetch",
+      "updateMode": "prefetch",
       "resources": {
         "files": [
-          "/public/favicon.ico",
+          "/favicon.ico",
           "/index.csr.html",
           "/index.html",
           "/manifest.webmanifest",
@@ -22,6 +23,17 @@
       "updateMode": "prefetch",
       "resources": {
         "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
+      }
+    }
+  ],
+  "dataGroups": [
+    {
+      "name": "bible-api",
+      "urls": ["https://bible.helloao.org/api/**"],
+      "cacheConfig": {
+        "strategy": "performance",
+        "maxSize": 250,
+        "maxAge": "30d"
       }
     }
   ]
