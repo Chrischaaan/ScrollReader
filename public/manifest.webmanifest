@@ -5,8 +5,8 @@
   "description": "Swipe-basierter Bibelreader mit deutscher Lokalisierung",
   "scope": "./",
   "start_url": "/ScrollReader/index.html",
-  "background_color": "#b4dfee",
-  "theme_color": "#647db5",
+  "background_color": "#0b0e14",
+  "theme_color": "#0b0e14",
   "orientation": "portrait",
   "icons": [
     {

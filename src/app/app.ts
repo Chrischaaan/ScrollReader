@@ -1,10 +1,7 @@
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
-import { register as registerSwiperElements } from 'swiper/element/bundle';
 
-registerSwiperElements();
-
-/** Hauptkomponente der Anwendung zur Reinigung von Bussen.*/
+/** Hauptkomponente von ScrollReader. */
 @Component({
   selector: 'sr-root',
   imports: [RouterOutlet],
