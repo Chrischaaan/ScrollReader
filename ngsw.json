@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1776242016186,
+  "timestamp": 1796234075187,
   "index": "/ScrollReader/index.html",
   "assetGroups": [
     {
@@ -11,10 +11,11 @@
         "ignoreVary": true
       },
       "urls": [
+        "/ScrollReader/favicon.ico",
         "/ScrollReader/index.html",
-        "/ScrollReader/main-CGLILCTM.js",
+        "/ScrollReader/main-T2PCELWU.js",
         "/ScrollReader/manifest.webmanifest",
-        "/ScrollReader/styles-DTTV3AOM.css"
+        "/ScrollReader/styles-T7DFKE3H.css"
       ],
       "patterns": []
     },
@@ -39,8 +40,23 @@
       "patterns": []
     }
   ],
-  "dataGroups": [],
+  "dataGroups": [
+    {
+      "name": "bible-api",
+      "patterns": [
+        "https:\\/\\/bible\\.helloao\\.org\\/api\\/.*"
+      ],
+      "strategy": "performance",
+      "maxSize": 250,
+      "maxAge": 2592000000,
+      "cacheQueryOptions": {
+        "ignoreVary": true
+      },
+      "version": 1
+    }
+  ],
   "hashTable": {
+    "/ScrollReader/favicon.ico": "d1887f373a30153b5a63ae12a76f3a62f49db6bc",
     "/ScrollReader/icons/ScrollReader.png": "df1a68823885624a8cde090d8efde2dff0830466",
     "/ScrollReader/icons/ScrollReader128.png": "61ba80f12a369d27ad275a168d644e123d2fbc9e",
     "/ScrollReader/icons/ScrollReader144.png": "d38c5b9286ff33cf2b687bcf449ec2c3c7f38de4",
@@ -50,10 +66,10 @@
     "/ScrollReader/icons/ScrollReader512.png": "ae42ef770335f09ee9bd683785dddb83305e513c",
     "/ScrollReader/icons/ScrollReader72.png": "0d73ff439d0124fc3c7886964bebd65b065a0ece",
     "/ScrollReader/icons/ScrollReader96.png": "48dd99d52123e73d345ed6419bb7d5e652dd0f12",
-    "/ScrollReader/index.html": "b2dcd3a4d9c10fb4338f0dc92f79a9be1c90685a",
-    "/ScrollReader/main-CGLILCTM.js": "20b3c46f8d290eb66c21558efed6afb36276f347",
-    "/ScrollReader/manifest.webmanifest": "ab46a14397e8523a5bb8a4d53185139c79455863",
-    "/ScrollReader/styles-DTTV3AOM.css": "0e0cee5c9384d34a51ec05b04c06a13450465590"
+    "/ScrollReader/index.html": "ebf4fc6d70a3b824744add24f3f24f71b8df73a3",
+    "/ScrollReader/main-T2PCELWU.js": "e0fa5b85892414fe92f278c77d2b0b187e17e674",
+    "/ScrollReader/manifest.webmanifest": "bbbb3c4a7702815630e6a00ca550275cc841b43d",
+    "/ScrollReader/styles-T7DFKE3H.css": "892f27ee5221687dc51c3571f2b49b122f46a1a7"
   },
   "navigationUrls": [
     {
