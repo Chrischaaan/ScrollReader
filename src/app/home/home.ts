@@ -16,55 +16,29 @@ import { BibleApiService, BibleVerse, TranslationBook } from '@sr/shared/api';
 import { Subscription } from 'rxjs';
 import Swiper from 'swiper';
 import { register as registerSwiper } from 'swiper/element/bundle';
+import { DEFAULT_BOOK_ID, DEFAULT_CHAPTER, ReadingProgressService } from '../services/reading-progress.service';
+import {
+  buildReaderSlides,
+  ChapterTarget,
+  clamp,
+  getAdjacentChapterTarget,
+  getBookChapters,
+  LandingPosition,
+  ReaderSlide,
+  resolveTargetVerseIndex,
+} from './bible-navigation.util';
+import { estimateVerseFontSizeCss, fitVisibleVerseElements } from './verse-typography.util';
 
 registerSwiper();
-
-const STORAGE_KEY = 'sr:reading-position';
-const LEGACY_COOKIE_BOOK_KEY = 'X-SR-Book';
-const LEGACY_COOKIE_CHAPTER_KEY = 'X-SR-Chapter';
-const DEFAULT_BOOK_ID = 'MAT';
-const DEFAULT_CHAPTER = 1;
-const MIN_FONT_PX = 16;
-const MAX_FONT_PX = 112;
-
-interface ReadingPosition {
-  book: string;
-  chapter: number;
-  verse: number;
-}
 
 interface BibleFormData {
   book: FormControl<string>;
   chapter: FormControl<number>;
 }
 
-/** Ziel für Kapitel- oder Buchwechsel beim Scrollen */
-export interface ChapterTarget {
-  book: TranslationBook;
-  chapter: number;
-  isBookChange: boolean;
-}
-
-/** Vereinheitlichtes Slide-Modell (Grenze oder Bibelvers) */
-export type ReaderSlide =
-  | {
-      kind: 'boundary';
-      direction: 'prev' | 'next';
-      target: ChapterTarget;
-      key: string;
-    }
-  | {
-      kind: 'verse';
-      verse: BibleVerse;
-      indexInChapter: number;
-      key: string;
-    };
-
 interface SwiperHostElement extends HTMLElement {
   swiper?: Swiper;
 }
-
-type LandingPosition = 'first' | 'last' | number;
 
 /** Home-Komponente für versweises Bibel-Scrolling im Shorts-Stil */
 @Component({
@@ -75,22 +49,23 @@ type LandingPosition = 'first' | 'last' | number;
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
 export class Home implements OnInit, AfterViewInit {
-  private bibleApiService = inject(BibleApiService);
-  private formBuilder = inject(NonNullableFormBuilder);
-  private destroyRef = inject(DestroyRef);
+  private readonly bibleApiService = inject(BibleApiService);
+  private readonly formBuilder = inject(NonNullableFormBuilder);
+  private readonly readingProgress = inject(ReadingProgressService);
+  private readonly destroyRef = inject(DestroyRef);
 
   @ViewChild('swiperContainer') private swiperContainer?: ElementRef<SwiperHostElement>;
   @ViewChild('stageViewport') private stageViewport?: ElementRef<HTMLElement>;
 
-  private readonly initialPosition = this.loadSavedPosition();
+  private readonly initialPosition = this.readingProgress.load();
 
-  private controls: BibleFormData = {
+  private readonly controls: BibleFormData = {
     book: this.formBuilder.control(this.initialPosition.book),
     chapter: this.formBuilder.control(this.initialPosition.chapter),
   };
 
   /** Formular für Buch- und Kapitelauswahl */
-  public form = this.formBuilder.group(this.controls);
+  public readonly form = this.formBuilder.group(this.controls);
 
   /** Geladene Bibelbücher */
   public readonly books = signal<TranslationBook[]>([]);
@@ -113,127 +88,54 @@ export class Home implements OnInit, AfterViewInit {
   /** Fehlermeldung bei Netzwerkproblemen */
   public readonly errorMessage = signal<string | null>(null);
 
+  /** Zeigt den Ladezustand, solange noch keine Verse sichtbar sind */
+  public readonly showInitialLoader = computed<boolean>(
+    () => this.isLoading() && this.verses().length === 0,
+  );
+
+  /** Blendet den Swiper bei Fehler oder leerem Initial-Ladevorgang aus */
+  public readonly isStageHidden = computed<boolean>(
+    () => Boolean(this.errorMessage()) || this.showInitialLoader(),
+  );
+
   /** Aktuelles Buchobjekt */
-  public readonly currentBook = computed<TranslationBook | undefined>(() => {
-    const id = this.selectedBookId();
-    return this.books().find((book) => book.id === id);
-  });
+  public readonly currentBook = computed<TranslationBook | undefined>(() =>
+    this.books().find((book) => book.id === this.selectedBookId()),
+  );
 
   /** Kapitelliste für das ausgewählte Buch */
-  public readonly chapters = computed<number[]>(() => {
-    const book = this.currentBook();
-    if (!book) {
-      return [];
-    }
-    const first = book.firstChapterNumber ?? 1;
-    const last = book.lastChapterNumber ?? book.numberOfChapters;
-    const count = Math.max(0, last - first + 1);
-    return Array.from({ length: count }, (_, i) => first + i);
-  });
+  public readonly chapters = computed<number[]>(() => getBookChapters(this.currentBook()));
 
   /** Vorheriges Kapitel oder vorheriges Buch (falls am Kapitelanfang) */
-  public readonly previousTarget = computed<ChapterTarget | null>(() => {
-    const allBooks = this.books();
-    const book = this.currentBook();
-    const chapter = this.selectedChapter();
-    if (!book || allBooks.length === 0) {
-      return null;
-    }
-
-    if (chapter > book.firstChapterNumber) {
-      return { book, chapter: chapter - 1, isBookChange: false };
-    }
-
-    const idx = allBooks.findIndex((b) => b.id === book.id);
-    if (idx > 0) {
-      const prevBook = allBooks[idx - 1];
-      return {
-        book: prevBook,
-        chapter: prevBook.lastChapterNumber,
-        isBookChange: true,
-      };
-    }
-
-    return null;
-  });
+  public readonly previousTarget = computed<ChapterTarget | null>(() =>
+    getAdjacentChapterTarget(this.books(), this.currentBook(), this.selectedChapter(), 'prev'),
+  );
 
   /** Nächstes Kapitel oder nächstes Buch (falls am Kapitelende) */
-  public readonly nextTarget = computed<ChapterTarget | null>(() => {
-    const allBooks = this.books();
-    const book = this.currentBook();
-    const chapter = this.selectedChapter();
-    if (!book || allBooks.length === 0) {
-      return null;
-    }
-
-    if (chapter < book.lastChapterNumber) {
-      return { book, chapter: chapter + 1, isBookChange: false };
-    }
-
-    const idx = allBooks.findIndex((b) => b.id === book.id);
-    if (idx >= 0 && idx < allBooks.length - 1) {
-      const nextBook = allBooks[idx + 1];
-      return {
-        book: nextBook,
-        chapter: nextBook.firstChapterNumber,
-        isBookChange: true,
-      };
-    }
-
-    return null;
-  });
+  public readonly nextTarget = computed<ChapterTarget | null>(() =>
+    getAdjacentChapterTarget(this.books(), this.currentBook(), this.selectedChapter(), 'next'),
+  );
 
   /** Alle Swiper-Slides inklusive optionaler Kapitel-/Buch-Übergänge */
-  public readonly slides = computed<ReaderSlide[]>(() => {
-    const bookId = this.selectedBookId();
-    const chapter = this.selectedChapter();
-    const verseList = this.verses();
-    const prev = this.previousTarget();
-    const next = this.nextTarget();
-
-    const list: ReaderSlide[] = [];
-    if (prev && verseList.length > 0) {
-      list.push({
-        kind: 'boundary',
-        direction: 'prev',
-        target: prev,
-        key: `prev:${prev.book.id}:${prev.chapter}`,
-      });
-    }
-
-    verseList.forEach((verse, index) => {
-      list.push({
-        kind: 'verse',
-        verse,
-        indexInChapter: index,
-        key: `${bookId}:${chapter}:${verse.number}`,
-      });
-    });
-
-    if (next && verseList.length > 0) {
-      list.push({
-        kind: 'boundary',
-        direction: 'next',
-        target: next,
-        key: `next:${next.book.id}:${next.chapter}`,
-      });
-    }
-
-    return list;
-  });
+  public readonly slides = computed<ReaderSlide[]>(() =>
+    buildReaderSlides(
+      this.selectedBookId(),
+      this.selectedChapter(),
+      this.verses(),
+      this.previousTarget(),
+      this.nextTarget(),
+    ),
+  );
 
   /** Aktueller Vers */
-  public readonly currentVerse = computed<BibleVerse | undefined>(() => {
-    return this.verses()[this.currentVerseIndex()];
-  });
+  public readonly currentVerse = computed<BibleVerse | undefined>(
+    () => this.verses()[this.currentVerseIndex()],
+  );
 
   /** Fortschritt im aktuellen Kapitel in Prozent (0-100) */
   public readonly chapterProgressPercent = computed<number>(() => {
     const total = this.verses().length;
-    if (total === 0) {
-      return 0;
-    }
-    return Math.round(((this.currentVerseIndex() + 1) / total) * 100);
+    return total === 0 ? 0 : Math.round(((this.currentVerseIndex() + 1) / total) * 100);
   });
 
   private swiper?: Swiper;
@@ -267,23 +169,23 @@ export class Home implements OnInit, AfterViewInit {
     }
   }
 
-  /** Lädt Buchliste neu, falls der Initialstart fehlgeschlagen ist. */
+  /** Lädt Buchliste oder aktuelles Kapitel nach einem Fehler neu. */
   public retryLoad(): void {
     if (this.books().length === 0) {
       this.loadBooksAndInitialChapter();
       return;
     }
-    const currentNumber = this.currentVerse()?.number ?? 1;
-    this.loadChapter(this.selectedBookId(), this.selectedChapter(), currentNumber);
+    this.loadChapter(
+      this.selectedBookId(),
+      this.selectedChapter(),
+      this.currentVerse()?.number ?? 1,
+    );
   }
 
   /** Wechselt per Klick oder Barrierefreiheit zum vorherigen Vers oder Kapitel. */
   public goToPreviousSlide(): void {
     const swiper = this.getSwiper();
-    if (!swiper || this.isBoundaryLoading) {
-      return;
-    }
-    if (swiper.activeIndex > 0) {
+    if (swiper && !this.isBoundaryLoading && swiper.activeIndex > 0) {
       swiper.slidePrev();
     }
   }
@@ -291,10 +193,7 @@ export class Home implements OnInit, AfterViewInit {
   /** Wechselt per Klick oder Barrierefreiheit zum nächsten Vers oder Kapitel. */
   public goToNextSlide(): void {
     const swiper = this.getSwiper();
-    if (!swiper || this.isBoundaryLoading) {
-      return;
-    }
-    if (swiper.activeIndex < this.slides().length - 1) {
+    if (swiper && !this.isBoundaryLoading && swiper.activeIndex < this.slides().length - 1) {
       swiper.slideNext();
     }
   }
@@ -309,8 +208,7 @@ export class Home implements OnInit, AfterViewInit {
       return;
     }
     this.isBoundaryLoading = true;
-    const landing: LandingPosition = direction === 'prev' ? 'last' : 'first';
-    this.loadChapter(target.book.id, target.chapter, landing);
+    this.loadChapter(target.book.id, target.chapter, direction === 'prev' ? 'last' : 'first');
   }
 
   /**
@@ -322,27 +220,18 @@ export class Home implements OnInit, AfterViewInit {
       return;
     }
 
-    const swiperFromEvent = (event as CustomEvent<[Swiper]>).detail?.[0];
-    const swiper = swiperFromEvent ?? this.getSwiper();
-    if (!swiper) {
+    const swiper = (event as CustomEvent<[Swiper]>).detail?.[0] ?? this.getSwiper();
+    const slide = swiper ? this.slides()[swiper.activeIndex] : undefined;
+    if (!swiper || !slide) {
       return;
     }
 
-    const slide = this.slides()[swiper.activeIndex];
-    if (!slide) {
-      return;
-    }
-
-    if (this.boundaryTimerId !== undefined) {
-      clearTimeout(this.boundaryTimerId);
-      this.boundaryTimerId = undefined;
-    }
+    this.clearBoundaryTimer();
 
     if (slide.kind === 'boundary') {
       const targetIndex = swiper.activeIndex;
       this.boundaryTimerId = setTimeout(() => {
-        const active = this.getSwiper()?.activeIndex;
-        if (active === targetIndex && !this.isBoundaryLoading) {
+        if (this.getSwiper()?.activeIndex === targetIndex && !this.isBoundaryLoading) {
           this.navigateToBoundary(slide.target, slide.direction);
         }
       }, 180);
@@ -350,7 +239,7 @@ export class Home implements OnInit, AfterViewInit {
     }
 
     this.currentVerseIndex.set(slide.indexInChapter);
-    this.savePosition(this.selectedBookId(), this.selectedChapter(), slide.verse.number);
+    this.readingProgress.save(this.selectedBookId(), this.selectedChapter(), slide.verse.number);
     this.scheduleFitVisibleVerses();
   }
 
@@ -360,20 +249,7 @@ export class Home implements OnInit, AfterViewInit {
    * @returns {string} CSS `clamp(...)`-Ausdruck für die Schriftgröße
    */
   public estimateFontSizeCss(text: string): string {
-    const len = text.length;
-    if (len <= 32) {
-      return 'clamp(2.2rem, 8.2vw, 5.2rem)';
-    }
-    if (len <= 85) {
-      return 'clamp(1.7rem, 5.6vw, 3.8rem)';
-    }
-    if (len <= 170) {
-      return 'clamp(1.35rem, 4.1vw, 2.7rem)';
-    }
-    if (len <= 280) {
-      return 'clamp(1.15rem, 3.2vw, 2.05rem)';
-    }
-    return 'clamp(1rem, 2.6vw, 1.6rem)';
+    return estimateVerseFontSizeCss(text);
   }
 
   private setupFormListeners(): void {
@@ -390,8 +266,7 @@ export class Home implements OnInit, AfterViewInit {
     this.form.controls.chapter.valueChanges
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe((rawChapter) => {
-        const chapter = Number(rawChapter);
-        this.loadChapter(this.selectedBookId(), chapter, 'first');
+        this.loadChapter(this.selectedBookId(), Number(rawChapter), 'first');
       });
   }
 
@@ -403,39 +278,7 @@ export class Home implements OnInit, AfterViewInit {
       .getBooks()
       .pipe(takeUntilDestroyed(this.destroyRef))
       .subscribe({
-        next: (books: TranslationBook[]) => {
-          this.books.set(books);
-          const matchedBook =
-            books.find((b) => b.id === this.initialPosition.book) ??
-            books.find((b) => b.id === DEFAULT_BOOK_ID) ??
-            books[0];
-
-          if (!matchedBook) {
-            this.isLoading.set(false);
-            this.errorMessage.set('Keine Bibelbücher gefunden.');
-            return;
-          }
-
-          const isSameBook = matchedBook.id === this.initialPosition.book;
-          const clampedChapter = isSameBook
-            ? this.clamp(
-                this.initialPosition.chapter,
-                matchedBook.firstChapterNumber,
-                matchedBook.lastChapterNumber,
-              )
-            : matchedBook.firstChapterNumber;
-
-          const landingVerse: LandingPosition = isSameBook ? this.initialPosition.verse : 'first';
-
-          this.selectedBookId.set(matchedBook.id);
-          this.selectedChapter.set(clampedChapter);
-          this.form.patchValue(
-            { book: matchedBook.id, chapter: clampedChapter },
-            { emitEvent: false },
-          );
-
-          this.loadChapter(matchedBook.id, clampedChapter, landingVerse);
-        },
+        next: (books) => this.applyLoadedBooks(books),
         error: () => {
           this.isLoading.set(false);
           this.errorMessage.set(
@@ -445,21 +288,54 @@ export class Home implements OnInit, AfterViewInit {
       });
   }
 
+  private applyLoadedBooks(books: TranslationBook[]): void {
+    this.books.set(books);
+    const matchedBook =
+      books.find((b) => b.id === this.initialPosition.book) ??
+      books.find((b) => b.id === DEFAULT_BOOK_ID) ??
+      books[0];
+
+    if (!matchedBook) {
+      this.isLoading.set(false);
+      this.errorMessage.set('Keine Bibelbücher gefunden.');
+      return;
+    }
+
+    const isSameBook = matchedBook.id === this.initialPosition.book;
+    const clampedChapter = isSameBook
+      ? clamp(
+          this.initialPosition.chapter,
+          matchedBook.firstChapterNumber,
+          matchedBook.lastChapterNumber,
+        )
+      : matchedBook.firstChapterNumber;
+
+    this.selectedBookId.set(matchedBook.id);
+    this.selectedChapter.set(clampedChapter);
+    this.form.patchValue({ book: matchedBook.id, chapter: clampedChapter }, { emitEvent: false });
+
+    this.loadChapter(
+      matchedBook.id,
+      clampedChapter,
+      isSameBook ? this.initialPosition.verse : 'first',
+    );
+  }
+
   private loadChapter(bookId: string, chapter: number, landing: LandingPosition): void {
     this.activeChapterSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.errorMessage.set(null);
 
     this.activeChapterSubscription = this.bibleApiService.getVerses(bookId, chapter).subscribe({
-      next: (loadedVerses: BibleVerse[]) => {
+      next: (loadedVerses) => {
         this.selectedBookId.set(bookId);
         this.selectedChapter.set(chapter);
         this.form.patchValue({ book: bookId, chapter }, { emitEvent: false });
 
         this.verses.set(loadedVerses);
-        const targetIndex = this.resolveTargetVerseIndex(loadedVerses, landing);
+        const targetIndex = resolveTargetVerseIndex(loadedVerses, landing);
         this.currentVerseIndex.set(targetIndex);
-        this.savePosition(bookId, chapter, loadedVerses[targetIndex]?.number ?? 1);
+        this.readingProgress.save(bookId, chapter, loadedVerses[targetIndex]?.number ?? 1);
 
         this.isLoading.set(false);
         this.isBoundaryLoading = false;
@@ -475,23 +351,6 @@ export class Home implements OnInit, AfterViewInit {
     });
   }
 
-  private resolveTargetVerseIndex(verses: BibleVerse[], landing: LandingPosition): number {
-    if (verses.length === 0) {
-      return 0;
-    }
-    if (landing === 'first') {
-      return 0;
-    }
-    if (landing === 'last') {
-      return verses.length - 1;
-    }
-    const exactIndex = verses.findIndex((v) => v.number === landing);
-    if (exactIndex >= 0) {
-      return exactIndex;
-    }
-    return this.clamp(landing - 1, 0, verses.length - 1);
-  }
-
   private syncSwiperToVerse(verseIndex: number): void {
     if (this.slideSyncTimerId !== undefined) {
       clearTimeout(this.slideSyncTimerId);
@@ -499,8 +358,7 @@ export class Home implements OnInit, AfterViewInit {
 
     this.slideSyncTimerId = setTimeout(() => {
       const swiper = this.getSwiper();
-      const offset = this.previousTarget() && this.verses().length > 0 ? 1 : 0;
-      const targetSlideIndex = offset + verseIndex;
+      const targetSlideIndex = this.getPrevBoundaryOffset() + verseIndex;
 
       if (swiper) {
         this.isProgrammaticSlide = true;
@@ -532,9 +390,7 @@ export class Home implements OnInit, AfterViewInit {
       return;
     }
 
-    this.resizeObserver = new ResizeObserver(() => {
-      this.scheduleFitVisibleVerses();
-    });
+    this.resizeObserver = new ResizeObserver(() => this.scheduleFitVisibleVerses());
     this.resizeObserver.observe(host);
   }
 
@@ -547,141 +403,34 @@ export class Home implements OnInit, AfterViewInit {
     }
     this.fitRafId = requestAnimationFrame(() => {
       this.fitRafId = undefined;
-      this.fitVisibleVerses();
+      const containerEl = this.swiperContainer?.nativeElement;
+      if (!containerEl) {
+        return;
+      }
+      const activeSlideIdx = this.getSwiper()?.activeIndex ?? 0;
+      const activeVerseDomIdx = Math.max(0, activeSlideIdx - this.getPrevBoundaryOffset());
+      fitVisibleVerseElements(containerEl, activeVerseDomIdx);
     });
   }
 
-  private fitVisibleVerses(): void {
-    const containerEl = this.swiperContainer?.nativeElement;
-    if (!containerEl) {
-      return;
-    }
-
-    const slideBodies = Array.from(containerEl.querySelectorAll<HTMLElement>('.slide-body'));
-    if (slideBodies.length === 0) {
-      return;
-    }
-
-    const activeSlideIdx = this.getSwiper()?.activeIndex ?? 0;
-    const prevOffset = this.previousTarget() && this.verses().length > 0 ? 1 : 0;
-    const activeVerseDomIdx = Math.max(0, activeSlideIdx - prevOffset);
-
-    const start = Math.max(0, activeVerseDomIdx - 2);
-    const end = Math.min(slideBodies.length - 1, activeVerseDomIdx + 2);
-
-    for (let i = start; i <= end; i++) {
-      this.fitSingleVerse(slideBodies[i]);
-    }
-  }
-
-  private fitSingleVerse(bodyEl: HTMLElement): void {
-    const textEl = bodyEl.querySelector<HTMLElement>('.verse-text');
-    if (!textEl) {
-      return;
-    }
-
-    const style = getComputedStyle(bodyEl);
-    const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-    const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-    const maxWidth = bodyEl.clientWidth - padX;
-    const maxHeight = bodyEl.clientHeight - padY;
-
-    if (maxWidth <= 0 || maxHeight <= 0) {
-      return;
-    }
-
-    const dynamicMax = Math.min(
-      MAX_FONT_PX,
-      Math.max(36, Math.round(Math.min(maxHeight * 0.22, maxWidth * 0.18))),
-    );
-
-    let low = MIN_FONT_PX;
-    let high = dynamicMax;
-    let best = MIN_FONT_PX;
-
-    while (low <= high) {
-      const mid = Math.floor((low + high) / 2);
-      const lineHeight = mid >= 52 ? 1.14 : mid >= 32 ? 1.24 : 1.36;
-      textEl.style.fontSize = `${mid}px`;
-      textEl.style.lineHeight = String(lineHeight);
-
-      const fitsHeight = textEl.scrollHeight <= maxHeight + 1;
-      const fitsWidth = textEl.scrollWidth <= maxWidth + 1;
-
-      if (fitsHeight && fitsWidth) {
-        best = mid;
-        low = mid + 1;
-      } else {
-        high = mid - 1;
-      }
-    }
-
-    const finalLineHeight = best >= 52 ? 1.14 : best >= 32 ? 1.24 : 1.36;
-    textEl.style.fontSize = `${best}px`;
-    textEl.style.lineHeight = String(finalLineHeight);
+  private getPrevBoundaryOffset(): number {
+    return this.previousTarget() && this.verses().length > 0 ? 1 : 0;
   }
 
   private getSwiper(): Swiper | undefined {
-    if (!this.swiper) {
-      this.swiper = this.swiperContainer?.nativeElement?.swiper;
-    }
+    this.swiper ??= this.swiperContainer?.nativeElement?.swiper;
     return this.swiper;
   }
 
-  private loadSavedPosition(): ReadingPosition {
-    try {
-      const raw = localStorage.getItem(STORAGE_KEY);
-      if (raw) {
-        const parsed = JSON.parse(raw) as Partial<ReadingPosition>;
-        if (parsed.book && typeof parsed.chapter === 'number' && typeof parsed.verse === 'number') {
-          return {
-            book: parsed.book,
-            chapter: Math.max(1, parsed.chapter),
-            verse: Math.max(1, parsed.verse),
-          };
-        }
-      }
-    } catch {
-      // Fallback auf Cookies falls localStorage blockiert oder ungültig
+  private clearBoundaryTimer(): void {
+    if (this.boundaryTimerId !== undefined) {
+      clearTimeout(this.boundaryTimerId);
+      this.boundaryTimerId = undefined;
     }
-
-    const cookieBook = this.readLegacyCookie(LEGACY_COOKIE_BOOK_KEY) || DEFAULT_BOOK_ID;
-    const cookieChapter = Number(this.readLegacyCookie(LEGACY_COOKIE_CHAPTER_KEY)) || DEFAULT_CHAPTER;
-
-    return {
-      book: cookieBook,
-      chapter: Math.max(1, cookieChapter),
-      verse: 1,
-    };
-  }
-
-  private savePosition(book: string, chapter: number, verse: number): void {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ book, chapter, verse }));
-    } catch {
-      // Speicher voll oder eingeschränkt
-    }
-  }
-
-  private readLegacyCookie(name: string): string {
-    if (typeof document === 'undefined' || !document.cookie) {
-      return '';
-    }
-    const prefix = `${encodeURIComponent(name)}=`;
-    const match = document.cookie
-      .split('; ')
-      .find((entry) => entry.startsWith(prefix));
-    return match ? decodeURIComponent(match.slice(prefix.length)) : '';
-  }
-
-  private clamp(value: number, min: number, max: number): number {
-    return Math.min(Math.max(value, min), max);
   }
 
   private clearTimers(): void {
-    if (this.boundaryTimerId !== undefined) {
-      clearTimeout(this.boundaryTimerId);
-    }
+    this.clearBoundaryTimer();
     if (this.slideSyncTimerId !== undefined) {
       clearTimeout(this.slideSyncTimerId);
     }

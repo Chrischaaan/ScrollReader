@@ -1,0 +1,17 @@
+<header class="reader-topbar">
+  <div class="location-pill sr-glass">
+    <span class="book-title">{{ bookName() }}</span>
+    <span class="separator" aria-hidden="true">·</span>
+    <span class="chapter-badge">Kapitel {{ chapter() }}</span>
+  </div>
+
+  @if (totalVerses() > 0 && verseNumber() !== null) {
+    <div class="verse-pill sr-glass" aria-live="polite">
+      Vers {{ verseNumber() }} / {{ totalVerses() }}
+    </div>
+  }
+</header>
+
+<div class="progress-track" aria-hidden="true">
+  <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+</div>

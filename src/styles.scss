@@ -140,6 +140,14 @@ body {
   }
 }
 
+.sr-glass {
+  background: var(--sr-surface);
+  border: 1px solid var(--sr-border);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: var(--sr-shadow);
+}
+
 .sr-only {
   position: absolute;
   width: 1px;

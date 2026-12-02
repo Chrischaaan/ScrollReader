@@ -1,0 +1,46 @@
+<footer class="reader-dock sr-glass">
+  <form [formGroup]="form" class="dock-form">
+    <div class="select-group">
+      <label for="book" class="sr-only">Bibelbuch</label>
+      <select id="book" [formControl]="form.controls.book" class="dock-select dock-select-book">
+        @for (book of books(); track book.id) {
+          <option [value]="book.id">{{ book.commonName }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="select-group">
+      <label for="chapter" class="sr-only">Kapitel</label>
+      <select
+        id="chapter"
+        [formControl]="form.controls.chapter"
+        class="dock-select dock-select-chapter"
+      >
+        @for (chapter of chapters(); track chapter) {
+          <option [value]="chapter">Kap. {{ chapter }}</option>
+        }
+      </select>
+    </div>
+  </form>
+
+  <div class="dock-nav">
+    <button
+      type="button"
+      class="nav-icon-btn"
+      aria-label="Vorheriger Vers"
+      [disabled]="!canGoPrev()"
+      (click)="previousRequested.emit()"
+    >
+      ↑
+    </button>
+    <button
+      type="button"
+      class="nav-icon-btn"
+      aria-label="Nächster Vers"
+      [disabled]="!canGoNext()"
+      (click)="nextRequested.emit()"
+    >
+      ↓
+    </button>
+  </div>
+</footer>

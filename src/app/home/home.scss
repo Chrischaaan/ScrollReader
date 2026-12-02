@@ -29,17 +29,8 @@
   padding: 0.75rem 1.15rem 0.5rem;
 }
 
-%glass {
-  background: var(--sr-surface);
-  border: 1px solid var(--sr-border);
-  backdrop-filter: blur(18px);
-  -webkit-backdrop-filter: blur(18px);
-  box-shadow: var(--sr-shadow);
-}
-
 .location-pill,
 .verse-pill {
-  @extend %glass;
   display: inline-flex;
   align-items: center;
   gap: 0.45rem;
@@ -154,7 +145,6 @@ swiper-slide {
 
 .boundary-card,
 .status-card {
-  @extend %glass;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -207,10 +197,13 @@ swiper-slide {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
+
+  &:active {
+    transform: scale(0.96);
+  }
 }
 
 .reader-dock {
-  @extend %glass;
   position: relative;
   z-index: 2;
   flex: 0 0 auto;
@@ -283,10 +276,8 @@ swiper-slide {
     opacity: 0.35;
     cursor: default;
   }
-}
 
-.nav-icon-btn:not(:disabled):active,
-.boundary-btn:active,
-.action-btn:active {
-  transform: scale(0.96);
+  &:not(:disabled):active {
+    transform: scale(0.96);
+  }
 }

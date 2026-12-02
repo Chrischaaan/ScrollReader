@@ -6,14 +6,14 @@
   </div>
 
   <header class="reader-topbar">
-    <div class="location-pill">
+    <div class="location-pill sr-glass">
       <span class="book-title">{{ currentBook()?.commonName ?? 'Bibel' }}</span>
       <span class="separator" aria-hidden="true">·</span>
       <span class="chapter-badge">Kapitel {{ selectedChapter() }}</span>
     </div>
 
     @if (verses().length > 0 && currentVerse(); as verse) {
-      <div class="verse-pill" aria-live="polite">
+      <div class="verse-pill sr-glass" aria-live="polite">
         Vers {{ verse.number }} / {{ verses().length }}
       </div>
     }
@@ -25,13 +25,13 @@
 
   <main #stageViewport class="reader-stage">
     @if (errorMessage(); as error) {
-      <div class="status-card" role="alert">
+      <div class="status-card sr-glass" role="alert">
         <p class="status-title">Verbindungsproblem</p>
         <p class="status-text">{{ error }}</p>
         <button type="button" class="action-btn" (click)="retryLoad()">Erneut versuchen</button>
       </div>
-    } @else if (isLoading() && verses().length === 0) {
-      <div class="status-card" aria-live="polite">
+    } @else if (showInitialLoader()) {
+      <div class="status-card sr-glass" aria-live="polite">
         <div class="loader-ring" aria-hidden="true"></div>
         <p class="status-text">Kapitel wird geladen…</p>
       </div>
@@ -40,7 +40,7 @@
     <swiper-container
       #swiperContainer
       class="verse-swiper"
-      [class.is-hidden]="!!errorMessage() || (isLoading() && verses().length === 0)"
+      [class.is-hidden]="isStageHidden()"
       direction="vertical"
       slides-per-view="1"
       speed="420"
@@ -56,7 +56,7 @@
         <swiper-slide>
           @if (slide.kind === 'boundary') {
             <div class="boundary-slide">
-              <div class="boundary-card">
+              <div class="boundary-card sr-glass">
                 <span class="boundary-direction">
                   @if (slide.direction === 'prev') {
                     {{ slide.target.isBookChange ? '↑ Vorheriges Buch' : '↑ Vorheriges Kapitel' }}
@@ -89,7 +89,7 @@
     </swiper-container>
   </main>
 
-  <footer class="reader-dock">
+  <footer class="reader-dock sr-glass">
     <form [formGroup]="form" class="dock-form">
       <div class="select-group">
         <label for="book" class="sr-only">Bibelbuch</label>

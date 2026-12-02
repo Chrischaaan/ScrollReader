@@ -1,0 +1,9 @@
+<div class="boundary-slide">
+  <div class="boundary-card sr-glass">
+    <span class="boundary-direction">{{ directionLabel() }}</span>
+    <h2 class="boundary-title">{{ target().book.commonName }} {{ target().chapter }}</h2>
+    <button type="button" class="boundary-btn" (click)="navigate.emit()">
+      {{ buttonLabel() }}
+    </button>
+  </div>
+</div>

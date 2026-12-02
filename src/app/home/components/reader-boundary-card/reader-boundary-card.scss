@@ -1,0 +1,52 @@
+.boundary-slide {
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1.5rem;
+  box-sizing: border-box;
+}
+
+.boundary-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 1.75rem 2rem;
+  border-radius: 1.5rem;
+  max-width: 22rem;
+}
+
+.boundary-direction {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sr-accent);
+}
+
+.boundary-title {
+  margin: 0;
+  font-family: var(--sr-font-verse);
+  font-size: 1.65rem;
+  font-weight: 500;
+}
+
+.boundary-btn {
+  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+  background: var(--sr-accent);
+  color: var(--sr-on-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.96);
+  }
+}
