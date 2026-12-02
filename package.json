@@ -1,18 +1,19 @@
 {
   "name": "scroll-reader",
-  "version": "1.0.1",
+  "version": "2.0.3",
   "scripts": {
     "ng": "ng",
     "serve": "ng serve",
-    "serve:prod": "ng serve --configuration production",
-    "build": "ng build --configuration production",
-    "watch": "ng build --watch --configuration development",
+    "build": "ng build ",
+    "-----": "prepush",
     "lint": "ng lint",
     "test": "jest",
     "prepush": "npm run lint && npm run test",
     "prettier": "prettier --write .",
+    "-------": "generateApps",
+    "incVersion": "standard-version",
     "git-pages": "npx angular-cli-ghpages --dir=dist/scrollreader/browser",
-    "publish": "npm run build && npm run git-pages"
+    "publish": "npm run incVersion && npm run build && npm run git-pages"
   },
   "prettier": {
     "printWidth": 100,
@@ -65,6 +66,7 @@
     "jest-preset-angular": "^15.0.0",
     "ng-mocks": "^14.13.5",
     "prettier": "^3.6.2",
+    "standard-version": "^9.5.0",
     "typescript": "~5.9.2"
   }
 }
