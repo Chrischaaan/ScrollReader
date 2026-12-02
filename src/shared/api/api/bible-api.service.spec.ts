@@ -3,7 +3,7 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import { BibleApiService, extractVerseText } from './bible-helloao-api.service';
+import { BibleApiService, extractVerseParts, extractVerseText } from './bible-helloao-api.service';
 
 describe('BibleApiService (helloao)', () => {
   let service: BibleApiService;
@@ -79,6 +79,14 @@ describe('BibleApiService (helloao)', () => {
           { type: 'line_break' },
           {
             type: 'verse',
+            number: 2,
+            content: [
+              'Er spricht:',
+              { text: 'Kommt her!', wordsOfJesus: true },
+            ],
+          },
+          {
+            type: 'verse',
             number: 3,
             content: [{ text: 'Glückselig die Armen im Geist.', wordsOfJesus: true }],
           },
@@ -96,13 +104,41 @@ describe('BibleApiService (helloao)', () => {
     });
 
     expect(result).toEqual([
-      { type: 'verse', number: 3, content: 'Glückselig die Armen im Geist.' },
+      {
+        type: 'verse',
+        number: 2,
+        content: 'Er spricht: Kommt her!',
+        segments: [
+          { text: 'Er spricht: ' },
+          { text: 'Kommt her!', wordsOfJesus: true },
+        ],
+      },
+      {
+        type: 'verse',
+        number: 3,
+        content: 'Glückselig die Armen im Geist.',
+        segments: [{ text: 'Glückselig die Armen im Geist.', wordsOfJesus: true }],
+      },
       {
         type: 'verse',
         number: 8,
         content: 'Glückselig die reinen Herzens sind, denn sie werden Gott schauen.',
+        segments: [
+          {
+            text: 'Glückselig die reinen Herzens sind, denn sie werden Gott schauen.',
+            wordsOfJesus: true,
+          },
+        ],
       },
     ]);
+
+    expect(
+      extractVerseParts([
+        'Er spricht:',
+        { text: 'Folgt mir!', wordsOfJesus: true },
+        'Und sie folgten ihm.',
+      ]).text,
+    ).toBe('Er spricht: Folgt mir! Und sie folgten ihm.');
 
     // Zweiter Aufruf nutzt den Cache (keine weitere HTTP-Anfrage)
     let cachedResult: unknown[] = [];

@@ -81,9 +81,7 @@
               <p
                 class="verse-text"
                 [style.--verse-est]="estimateFontSizeCss(slide.verse.content)"
-              >
-                {{ slide.verse.content }}
-              </p>
+              >@if (slide.verse.segments?.length) {@for (seg of slide.verse.segments; track $index) {@if (seg.wordsOfJesus) {<span class="words-of-jesus">{{ seg.text }}</span>} @else {{{ seg.text }}}}} @else {{{ slide.verse.content }}}</p>
             </article>
           }
         </swiper-slide>

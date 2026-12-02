@@ -53,7 +53,15 @@ const MOCK_VERSES: Record<string, BibleVerse[]> = {
     { type: 'verse', number: 6, content: 'Und er wird das Herz der Väter umwenden.' },
   ],
   'MAT:1': [
-    { type: 'verse', number: 1, content: 'Buch des Geschlechts Jesu Christi.' },
+    {
+      type: 'verse',
+      number: 1,
+      content: 'Buch des Geschlechts Jesu Christi.',
+      segments: [
+        { text: 'Buch des Geschlechts ' },
+        { text: 'Jesu Christi.', wordsOfJesus: true },
+      ],
+    },
     { type: 'verse', number: 2, content: 'Abraham zeugte Isaak.' },
     { type: 'verse', number: 3, content: 'Juda zeugte Perez.' },
   ],
@@ -161,5 +169,19 @@ describe('Home', () => {
 
     expect(shortCss).toContain('5.2rem');
     expect(longCss).toContain('1.6rem');
+  });
+
+  it('highlights wordsOfJesus segments with the words-of-jesus class', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 1, verse: 1 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const jesusEl = (fixture.nativeElement as HTMLElement).querySelector('.words-of-jesus');
+    expect(jesusEl?.textContent).toBe('Jesu Christi.');
   });
 });

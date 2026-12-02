@@ -1,7 +1,7 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, shareReplay, throwError } from 'rxjs';
-import { BibleVerse } from '../model/bible-verse.model';
+import { BibleVerse, BibleVerseSegment } from '../model/bible-verse.model';
 import { ChapterVerse, TranslationBookChapter } from './translation-book-chapter.interface';
 import { TranslationBook, TranslationBooks } from './translation-books.interface';
 
@@ -9,62 +9,112 @@ const MAX_CHAPTER_CACHE_ENTRIES = 40;
 const OPENING_PUNCTUATION = /[([{«„"']$/;
 const CLOSING_OR_JOINED_PUNCTUATION = /^[.,;:!?)\]}»“”’'\-–—]/;
 
+/** Extrahierter Verstext inklusive markierter Segmente (z. B. Worte Jesu). */
+export interface ExtractedVerseContent {
+  text: string;
+  segments: BibleVerseSegment[];
+}
+
+/**
+ * Extrahiert den reinen Verstext samt Segment-Metadaten (z. B. `wordsOfJesus`)
+ * aus dem strukturierten helloao-Inhaltsarray.
+ */
+export function extractVerseParts(content: ChapterVerse['content']): ExtractedVerseContent {
+  const segments: BibleVerseSegment[] = [];
+  let fullText = '';
+
+  const pushSegment = (chunk: string, wordsOfJesus: boolean): void => {
+    if (!chunk) {
+      return;
+    }
+    fullText += chunk;
+    const prev = segments[segments.length - 1];
+    if (prev && Boolean(prev.wordsOfJesus) === wordsOfJesus) {
+      prev.text += chunk;
+    } else {
+      segments.push(wordsOfJesus ? { text: chunk, wordsOfJesus: true } : { text: chunk });
+    }
+  };
+
+  const appendFragment = (rawFragment: string, wordsOfJesus: boolean): void => {
+    const fragment = rawFragment.replace(/[ \t]{2,}/g, ' ');
+    const trimmedStart = fragment.trimStart();
+    if (!trimmedStart) {
+      return;
+    }
+
+    if (!fullText || fullText.endsWith('\n')) {
+      pushSegment(trimmedStart, wordsOfJesus);
+      return;
+    }
+
+    if (/\s$/.test(fullText)) {
+      if (CLOSING_OR_JOINED_PUNCTUATION.test(trimmedStart)) {
+        // Überflüssiges Leerzeichen vor Satzzeichen entfernen
+        const last = segments[segments.length - 1];
+        if (last) {
+          const trimmedPrev = last.text.trimEnd();
+          fullText = fullText.slice(0, fullText.length - (last.text.length - trimmedPrev.length));
+          last.text = trimmedPrev;
+          if (!last.text) {
+            segments.pop();
+          }
+        }
+      }
+      pushSegment(trimmedStart, wordsOfJesus);
+      return;
+    }
+
+    if (OPENING_PUNCTUATION.test(fullText) || CLOSING_OR_JOINED_PUNCTUATION.test(trimmedStart)) {
+      pushSegment(trimmedStart, wordsOfJesus);
+      return;
+    }
+
+    pushSegment(' ', false);
+    pushSegment(trimmedStart, wordsOfJesus);
+  };
+
+  for (const item of content) {
+    if (typeof item === 'string') {
+      appendFragment(item, false);
+      continue;
+    }
+
+    if ('text' in item && typeof item.text === 'string') {
+      appendFragment(item.text, Boolean(item.wordsOfJesus));
+      continue;
+    }
+
+    if ('lineBreak' in item && item.lineBreak) {
+      if (fullText.length > 0 && !fullText.endsWith('\n')) {
+        pushSegment('\n', false);
+      }
+    }
+    // `noteId` (Kommentare/Fußnoten) und `heading` (Zwischenüberschriften) werden bewusst übersprungen.
+  }
+
+  // Rand-Leerzeichen bereinigen, damit Segmente und Gesamttext exakt übereinstimmen
+  while (segments.length > 0 && !segments[segments.length - 1].text.trim()) {
+    segments.pop();
+  }
+  const last = segments[segments.length - 1];
+  if (last) {
+    last.text = last.text.trimEnd();
+  }
+
+  return {
+    text: segments.map((s) => s.text).join(''),
+    segments,
+  };
+}
+
 /**
  * Extrahiert den reinen Verstext aus dem strukturierten helloao-Inhaltsarray.
  * Entfernt Fußnoten/Kommentare (`noteId`) und Zwischenüberschriften (`heading`),
  * behält aber formatierten Text (`FormattedText`, z. B. Worte Jesu oder Poesie) und Zeilenumbrüche bei.
  */
 export function extractVerseText(content: ChapterVerse['content']): string {
-  let result = '';
-
-  for (const item of content) {
-    if (typeof item === 'string') {
-      result = appendTextFragment(result, item);
-      continue;
-    }
-
-    if ('text' in item && typeof item.text === 'string') {
-      result = appendTextFragment(result, item.text);
-      continue;
-    }
-
-    if ('lineBreak' in item && item.lineBreak) {
-      if (result.length > 0 && !result.endsWith('\n')) {
-        result += '\n';
-      }
-    }
-    // `noteId` (Kommentare/Fußnoten) und `heading` (Zwischenüberschriften) werden bewusst übersprungen.
-  }
-
-  return result
-    .split('\n')
-    .map((line) => line.replace(/[ \t]{2,}/g, ' ').trim())
-    .filter((line) => line.length > 0)
-    .join('\n');
-}
-
-function appendTextFragment(current: string, rawFragment: string): string {
-  const fragment = rawFragment.replace(/[ \t]{2,}/g, ' ');
-  const trimmedStart = fragment.trimStart();
-  if (!trimmedStart) {
-    return current;
-  }
-
-  if (!current || current.endsWith('\n')) {
-    return current + trimmedStart;
-  }
-
-  if (/\s$/.test(current)) {
-    return CLOSING_OR_JOINED_PUNCTUATION.test(trimmedStart)
-      ? current.trimEnd() + trimmedStart
-      : current + trimmedStart;
-  }
-
-  if (OPENING_PUNCTUATION.test(current) || CLOSING_OR_JOINED_PUNCTUATION.test(trimmedStart)) {
-    return current + trimmedStart;
-  }
-
-  return `${current} ${trimmedStart}`;
+  return extractVerseParts(content).text;
 }
 
 /** Bibeltexte abfragen */
@@ -151,19 +201,25 @@ export class BibleApiService {
         continue;
       }
 
-      const text = extractVerseText(item.content);
-      if (!text) {
+      const extracted = extractVerseParts(item.content);
+      if (!extracted.text) {
         continue;
       }
 
       const existing = versesByNumber.get(item.number);
       if (existing) {
-        existing.content = `${existing.content}\n${text}`;
+        existing.content = `${existing.content}\n${extracted.text}`;
+        existing.segments = [
+          ...(existing.segments ?? []),
+          { text: '\n' },
+          ...extracted.segments,
+        ];
       } else {
         versesByNumber.set(item.number, {
           type: 'verse',
           number: item.number,
-          content: text,
+          content: extracted.text,
+          segments: extracted.segments,
         });
       }
     }
