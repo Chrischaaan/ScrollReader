@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796234075187,
+  "timestamp": 1796244921198,
   "index": "/ScrollReader/index.html",
   "assetGroups": [
     {
@@ -13,9 +13,9 @@
       "urls": [
         "/ScrollReader/favicon.ico",
         "/ScrollReader/index.html",
-        "/ScrollReader/main-T2PCELWU.js",
+        "/ScrollReader/main-SCOWYQLO.js",
         "/ScrollReader/manifest.webmanifest",
-        "/ScrollReader/styles-T7DFKE3H.css"
+        "/ScrollReader/styles-AU7XSIYP.css"
       ],
       "patterns": []
     },
@@ -66,10 +66,10 @@
     "/ScrollReader/icons/ScrollReader512.png": "ae42ef770335f09ee9bd683785dddb83305e513c",
     "/ScrollReader/icons/ScrollReader72.png": "0d73ff439d0124fc3c7886964bebd65b065a0ece",
     "/ScrollReader/icons/ScrollReader96.png": "48dd99d52123e73d345ed6419bb7d5e652dd0f12",
-    "/ScrollReader/index.html": "ebf4fc6d70a3b824744add24f3f24f71b8df73a3",
-    "/ScrollReader/main-T2PCELWU.js": "e0fa5b85892414fe92f278c77d2b0b187e17e674",
+    "/ScrollReader/index.html": "055f18c5065626b1275e1a7a9fe11d0412146222",
+    "/ScrollReader/main-SCOWYQLO.js": "f47ec748a12cd7cb93861c20c8129a3b50caa700",
     "/ScrollReader/manifest.webmanifest": "bbbb3c4a7702815630e6a00ca550275cc841b43d",
-    "/ScrollReader/styles-T7DFKE3H.css": "892f27ee5221687dc51c3571f2b49b122f46a1a7"
+    "/ScrollReader/styles-AU7XSIYP.css": "eb7a27c8c5fe83313bc45c0a7ae177598000e0fc"
   },
   "navigationUrls": [
     {
