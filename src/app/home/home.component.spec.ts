@@ -3,7 +3,7 @@ import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { BibleApiService, BibleVerse, TranslationBook } from '@sr/shared/api';
 import { of } from 'rxjs';
-import { Home } from './home';
+import { Home } from './home.component';
 
 const MOCK_BOOKS: TranslationBook[] = [
   {
@@ -112,10 +112,10 @@ describe('Home', () => {
     await fixture.whenStable();
 
     expect(component).toBeTruthy();
-    expect(component.selectedBookId()).toBe('MAT');
-    expect(component.selectedChapter()).toBe(1);
-    expect(component.currentVerseIndex()).toBe(2);
-    expect(component.currentVerse()?.number).toBe(3);
+    expect(component.reader.selectedBookId()).toBe('MAT');
+    expect(component.reader.selectedChapter()).toBe(1);
+    expect(component.reader.currentVerseIndex()).toBe(2);
+    expect(component.reader.currentVerse()?.number).toBe(3);
   });
 
   it('computes previous and next targets across book boundaries and navigates both ways', async () => {
@@ -128,47 +128,35 @@ describe('Home', () => {
     component = fixture.componentInstance;
     await fixture.whenStable();
 
-    const prev = component.previousTarget();
+    const prev = component.reader.previousTarget();
     expect(prev?.book.id).toBe('MAL');
     expect(prev?.chapter).toBe(4);
     expect(prev?.isBookChange).toBe(true);
 
     // Rückwärts ins vorherige Buch springen landet auf dem letzten Vers
-    component.navigateToBoundary(prev!, 'prev');
+    component.reader.navigateToBoundary(prev!, 'prev');
     await fixture.whenStable();
 
-    expect(component.selectedBookId()).toBe('MAL');
-    expect(component.selectedChapter()).toBe(4);
-    expect(component.currentVerse()?.number).toBe(6);
+    expect(component.reader.selectedBookId()).toBe('MAL');
+    expect(component.reader.selectedChapter()).toBe(4);
+    expect(component.reader.currentVerse()?.number).toBe(6);
 
     // Vom letzten Kapitel in Matthäus vorwärts ins nächste Buch springen landet auf Vers 1
-    component.form.controls.book.setValue('MAT');
-    component.form.controls.chapter.setValue(28);
+    component.reader.selectBook('MAT');
+    component.reader.selectChapter(28);
     await fixture.whenStable();
 
-    const next = component.nextTarget();
+    const next = component.reader.nextTarget();
     expect(next?.book.id).toBe('MRK');
     expect(next?.chapter).toBe(1);
     expect(next?.isBookChange).toBe(true);
 
-    component.navigateToBoundary(next!, 'next');
+    component.reader.navigateToBoundary(next!, 'next');
     await fixture.whenStable();
 
-    expect(component.selectedBookId()).toBe('MRK');
-    expect(component.selectedChapter()).toBe(1);
-    expect(component.currentVerse()?.number).toBe(1);
-  });
-
-  it('estimates larger font sizes for shorter verses than for longer verses', async () => {
-    fixture = TestBed.createComponent(Home);
-    component = fixture.componentInstance;
-    await fixture.whenStable();
-
-    const shortCss = component.estimateFontSizeCss('Jesus weinte.');
-    const longCss = component.estimateFontSizeCss('A'.repeat(320));
-
-    expect(shortCss).toContain('5.2rem');
-    expect(longCss).toContain('1.6rem');
+    expect(component.reader.selectedBookId()).toBe('MRK');
+    expect(component.reader.selectedChapter()).toBe(1);
+    expect(component.reader.currentVerse()?.number).toBe(1);
   });
 
   it('highlights wordsOfJesus segments with the words-of-jesus class', async () => {
@@ -183,5 +171,47 @@ describe('Home', () => {
 
     const jesusEl = (fixture.nativeElement as HTMLElement).querySelector('.words-of-jesus');
     expect(jesusEl?.textContent).toBe('Jesu Christi.');
+  });
+
+  it('uses the extracted dock and boundary card to navigate between books', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 1, verse: 1 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const bookSelect = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-dock select#book',
+    ) as HTMLSelectElement;
+    bookSelect.value = 'MRK';
+    bookSelect.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(component.reader.selectedBookId()).toBe('MRK');
+
+    const previousButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-boundary-card button',
+    ) as HTMLButtonElement;
+    previousButton.click();
+    await fixture.whenStable();
+
+    expect(component.reader.selectedBookId()).toBe('MAT');
+    expect(component.reader.selectedChapter()).toBe(28);
+    expect(component.reader.currentVerse()?.number).toBe(20);
+
+    const chapterSelect = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-dock select#chapter',
+    ) as HTMLSelectElement;
+    chapterSelect.value = '1';
+    chapterSelect.dispatchEvent(new Event('change'));
+    await fixture.whenStable();
+
+    expect(component.reader.selectedChapter()).toBe(1);
+    expect(component.reader.currentVerse()?.number).toBe(1);
   });
 });

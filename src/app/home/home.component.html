@@ -1,0 +1,77 @@
+<div class="reader-shell">
+  <div class="ambient-bg" aria-hidden="true">
+    <span class="orb orb-1"></span>
+    <span class="orb orb-2"></span>
+    <span class="orb orb-3"></span>
+  </div>
+
+  <sr-reader-header
+    [bookName]="reader.currentBook()?.commonName ?? 'Bibel'"
+    [chapter]="reader.selectedChapter()"
+    [verseNumber]="reader.currentVerse()?.number ?? null"
+    [totalVerses]="reader.verses().length"
+    [progressPercent]="reader.chapterProgressPercent()"
+  />
+
+  <main #stageViewport class="reader-stage">
+    @if (reader.errorMessage(); as error) {
+      <div class="status-card sr-glass" role="alert">
+        <p class="status-title">Verbindungsproblem</p>
+        <p class="status-text">{{ error }}</p>
+        <button type="button" class="action-btn" (click)="reader.retryLoad()">
+          Erneut versuchen
+        </button>
+      </div>
+    } @else if (reader.showInitialLoader()) {
+      <div class="status-card sr-glass" aria-live="polite">
+        <div class="loader-ring" aria-hidden="true"></div>
+        <p class="status-text">Kapitel wird geladen…</p>
+      </div>
+    }
+
+    <swiper-container
+      #swiperContainer
+      class="verse-swiper"
+      [class.is-hidden]="reader.isStageHidden()"
+      direction="vertical"
+      slides-per-view="1"
+      speed="420"
+      loop="false"
+      mousewheel="true"
+      keyboard="true"
+      pagination="false"
+      observer="true"
+      observe-parents="true"
+      (swiperslidechange)="onSlideChange($event)"
+    >
+      @for (slide of reader.slides(); track slide.key) {
+        <swiper-slide>
+          @if (slide.kind === 'boundary') {
+            <sr-reader-boundary-card
+              [direction]="slide.direction"
+              [target]="slide.target"
+              (navigate)="reader.navigateToBoundary(slide.target, slide.direction)"
+            />
+          } @else {
+            <sr-reader-verse [verse]="slide.verse" />
+          }
+        </swiper-slide>
+      }
+    </swiper-container>
+  </main>
+
+  <sr-reader-dock
+    [books]="reader.books()"
+    [chapters]="reader.chapters()"
+    [selectedBookId]="reader.selectedBookId()"
+    [selectedChapter]="reader.selectedChapter()"
+    [canGoPrev]="reader.previousTarget() !== null || reader.currentVerseIndex() > 0"
+    [canGoNext]="
+      reader.nextTarget() !== null || reader.currentVerseIndex() < reader.verses().length - 1
+    "
+    (bookSelected)="reader.selectBook($event)"
+    (chapterSelected)="reader.selectChapter($event)"
+    (previousRequested)="goToPreviousSlide()"
+    (nextRequested)="goToNextSlide()"
+  />
+</div>

@@ -1,18 +1,13 @@
 import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
+import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { TranslationBook } from '@sr/shared/api';
-
-interface DockFormData {
-  book: FormControl<string>;
-  chapter: FormControl<number>;
-}
 
 /** Untere Navigationsleiste mit Buch-/Kapitelauswahl sowie Hoch-/Runter-Buttons. */
 @Component({
   selector: 'sr-reader-dock',
-  templateUrl: './reader-dock.html',
-  styleUrl: './reader-dock.scss',
+  templateUrl: './reader-dock.component.html',
+  styleUrl: './reader-dock.component.scss',
   imports: [ReactiveFormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -31,14 +26,13 @@ export class ReaderDock {
   public readonly previousRequested = output<void>();
   public readonly nextRequested = output<void>();
 
-  private readonly controls: DockFormData = {
+  /** Formular für Buch- und Kapitelauswahl */
+  public readonly form = this.formBuilder.group({
     book: this.formBuilder.control(''),
     chapter: this.formBuilder.control(1),
-  };
+  });
 
-  /** Formular für Buch- und Kapitelauswahl */
-  public readonly form = this.formBuilder.group(this.controls);
-
+  /** Synchronizes the form and forwards user selections. */
   constructor() {
     effect(() => {
       this.form.patchValue(

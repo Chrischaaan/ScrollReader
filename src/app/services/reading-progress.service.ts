@@ -1,9 +1,6 @@
-import { DOCUMENT } from '@angular/common';
-import { inject, Injectable } from '@angular/core';
+import { Injectable } from '@angular/core';
 
 const STORAGE_KEY = 'sr:reading-position';
-const LEGACY_COOKIE_BOOK_KEY = 'X-SR-Book';
-const LEGACY_COOKIE_CHAPTER_KEY = 'X-SR-Chapter';
 
 export const DEFAULT_BOOK_ID = 'MAT';
 export const DEFAULT_CHAPTER = 1;
@@ -21,27 +18,19 @@ export interface ReadingPosition {
   providedIn: 'root',
 })
 export class ReadingProgressService {
-  private readonly documentRef = inject(DOCUMENT);
-
   /**
    * Lädt die zuletzt gespeicherte Leseposition aus `localStorage`
-   * mit Fallback auf ältere Cookies oder den Standardstart (Matthäus 1,1).
+   * oder den Standardstart (Matthäus 1,1).
    * @returns {ReadingPosition} Gültige Startposition
    */
   public load(): ReadingPosition {
-    const stored = this.readFromStorage();
-    if (stored) {
-      return stored;
-    }
-
-    const cookieBook = this.readLegacyCookie(LEGACY_COOKIE_BOOK_KEY) || DEFAULT_BOOK_ID;
-    const cookieChapter = Number(this.readLegacyCookie(LEGACY_COOKIE_CHAPTER_KEY)) || DEFAULT_CHAPTER;
-
-    return {
-      book: cookieBook,
-      chapter: Math.max(1, cookieChapter),
-      verse: DEFAULT_VERSE,
-    };
+    return (
+      this.readFromStorage() ?? {
+        book: DEFAULT_BOOK_ID,
+        chapter: DEFAULT_CHAPTER,
+        verse: DEFAULT_VERSE,
+      }
+    );
   }
 
   /**
@@ -79,13 +68,4 @@ export class ReadingProgressService {
     return null;
   }
 
-  private readLegacyCookie(name: string): string {
-    const cookieHeader = this.documentRef.cookie;
-    if (!cookieHeader) {
-      return '';
-    }
-    const prefix = `${encodeURIComponent(name)}=`;
-    const match = cookieHeader.split('; ').find((entry) => entry.startsWith(prefix));
-    return match ? decodeURIComponent(match.slice(prefix.length)) : '';
-  }
 }

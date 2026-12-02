@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  height: 100dvh;
+  width: 100%;
+}
+
+.reader-shell {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100dvh;
+  width: 100%;
+  overflow: hidden;
+  background-color: var(--sr-bg);
+  color: var(--sr-text);
+  padding-top: env(safe-area-inset-top);
+  padding-bottom: env(safe-area-inset-bottom);
+  box-sizing: border-box;
+}
+
+.reader-stage {
+  position: relative;
+  z-index: 1;
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+}
+
+.verse-swiper,
+swiper-slide {
+  width: 100%;
+  height: 100%;
+}
+
+swiper-slide {
+  display: flex;
+}
+
+.is-hidden {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.status-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.75rem;
+  padding: 1.75rem 2rem;
+  border-radius: 1.5rem;
+  max-width: 22rem;
+}
+
+.status-card {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+}
+
+.status-title {
+  margin: 0;
+  font-family: var(--sr-font-verse);
+  font-size: 1.65rem;
+  font-weight: 500;
+}
+
+.status-text {
+  margin: 0;
+  color: var(--sr-text-muted);
+  font-size: 0.95rem;
+}
+
+.action-btn {
+  margin-top: 0.25rem;
+  border: 0;
+  border-radius: 999px;
+  padding: 0.6rem 1.25rem;
+  background: var(--sr-accent);
+  color: var(--sr-on-accent);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  cursor: pointer;
+
+  &:active {
+    transform: scale(0.96);
+  }
+}

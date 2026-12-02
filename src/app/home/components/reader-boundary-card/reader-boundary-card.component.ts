@@ -4,8 +4,8 @@ import { ChapterTarget } from '../../bible-navigation.util';
 /** Übergangskarte am Kapitel- oder Buchende zum Weiter- bzw. Zurückblättern. */
 @Component({
   selector: 'sr-reader-boundary-card',
-  templateUrl: './reader-boundary-card.html',
-  styleUrl: './reader-boundary-card.scss',
+  templateUrl: './reader-boundary-card.component.html',
+  styleUrl: './reader-boundary-card.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReaderBoundaryCard {

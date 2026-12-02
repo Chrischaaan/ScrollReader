@@ -1,5 +1,7 @@
 const MIN_FONT_PX = 16;
 const MAX_FONT_PX = 112;
+const VERSE_FONT = "'Newsreader', Georgia, 'Times New Roman', serif";
+const REM_PX = 16;
 
 const FONT_SIZE_TIERS: readonly { maxLength: number; css: string }[] = [
   { maxLength: 32, css: 'clamp(2.2rem, 8.2vw, 5.2rem)' },
@@ -8,8 +10,10 @@ const FONT_SIZE_TIERS: readonly { maxLength: number; css: string }[] = [
   { maxLength: 280, css: 'clamp(1.15rem, 3.2vw, 2.05rem)' },
 ];
 
+let textMeasurer: CanvasRenderingContext2D | null | undefined;
+
 /**
- * Liefert eine schnelle CSS-Schätzung für die Schriftgröße vor der exakten DOM-Messung.
+ * Liefert eine CSS-Grundgröße für die anschließende dynamische Anpassung.
  * @param {string} text Verstext
  * @returns {string} CSS `clamp(...)`-Ausdruck für die Schriftgröße
  */
@@ -19,40 +23,33 @@ export function estimateVerseFontSizeCss(text: string): string {
 }
 
 /**
- * Passt die Schriftgröße der sichtbaren und direkt angrenzenden Vers-Slides im Container an.
+ * Fits nearby verses using canvas measurements without forcing DOM layout.
  * @param {HTMLElement} container Swiper-Container-Element
  * @param {number} activeVerseIndex 0-basierter DOM-Index des aktiven Verses
+ * @param {number} stageWidth Available reader width from ResizeObserver
+ * @param {number} stageHeight Available reader height from ResizeObserver
  */
-export function fitVisibleVerseElements(container: HTMLElement, activeVerseIndex: number): void {
+export function fitVisibleVerseElements(
+  container: HTMLElement,
+  activeVerseIndex: number,
+  stageWidth: number,
+  stageHeight: number,
+): void {
+  const context = getTextMeasurer();
+  if (!context || stageWidth <= 0 || stageHeight <= 0) {
+    return;
+  }
+
   const slideBodies = Array.from(container.querySelectorAll<HTMLElement>('.slide-body'));
   if (slideBodies.length === 0) {
     return;
   }
 
-  const start = Math.max(0, activeVerseIndex - 2);
-  const end = Math.min(slideBodies.length - 1, activeVerseIndex + 2);
-
-  for (let i = start; i <= end; i++) {
-    fitSingleVerseElement(slideBodies[i]);
-  }
-}
-
-/**
- * Passt die Schriftgröße eines einzelnen Vers-Containers per Binärsuche optimal an.
- * @param {HTMLElement} bodyEl Umschließender `.slide-body`-Container
- */
-function fitSingleVerseElement(bodyEl: HTMLElement): void {
-  const textEl = bodyEl.querySelector<HTMLElement>('.verse-text');
-  if (!textEl) {
-    return;
-  }
-
-  const style = getComputedStyle(bodyEl);
-  const padX = parseFloat(style.paddingLeft) + parseFloat(style.paddingRight);
-  const padY = parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
-  const maxWidth = bodyEl.clientWidth - padX;
-  const maxHeight = bodyEl.clientHeight - padY;
-
+  const viewportWidth = window.innerWidth;
+  const paddingX = clamp(viewportWidth * 0.06, 1.25 * REM_PX, 4.5 * REM_PX);
+  const paddingY = clamp(viewportWidth * 0.04, 1.25 * REM_PX, 3 * REM_PX);
+  const maxWidth = stageWidth - paddingX * 2;
+  const maxHeight = stageHeight - paddingY * 2;
   if (maxWidth <= 0 || maxHeight <= 0) {
     return;
   }
@@ -61,24 +58,124 @@ function fitSingleVerseElement(bodyEl: HTMLElement): void {
     MAX_FONT_PX,
     Math.max(36, Math.round(Math.min(maxHeight * 0.22, maxWidth * 0.18))),
   );
+  const start = Math.max(0, activeVerseIndex - 2);
+  const end = Math.min(slideBodies.length - 1, activeVerseIndex + 2);
 
+  for (const body of slideBodies.slice(start, end + 1)) {
+    const textEl = body.querySelector<HTMLElement>('.verse-text');
+    if (textEl) {
+      fitVerseText(textEl, textEl.textContent ?? '', maxWidth, maxHeight, dynamicMax, context);
+    }
+  }
+}
+
+/**
+ * Finds the largest font size whose estimated line layout fits the available space.
+ * @param {HTMLElement} textEl Verse element to style
+ * @param {string} text Plain verse text
+ * @param {number} maxWidth Available line width
+ * @param {number} maxHeight Available text height
+ * @param {number} dynamicMax Upper font-size bound
+ * @param {CanvasRenderingContext2D} context Canvas text measurer
+ */
+function fitVerseText(
+  textEl: HTMLElement,
+  text: string,
+  maxWidth: number,
+  maxHeight: number,
+  dynamicMax: number,
+  context: CanvasRenderingContext2D,
+): void {
   let low = MIN_FONT_PX;
   let high = dynamicMax;
   let best = MIN_FONT_PX;
 
   while (low <= high) {
-    const mid = Math.floor((low + high) / 2);
-    applyTypography(textEl, mid);
+    const fontSize = Math.floor((low + high) / 2);
+    context.font = `${fontSize}px ${VERSE_FONT}`;
 
-    if (textEl.scrollHeight <= maxHeight + 1 && textEl.scrollWidth <= maxWidth + 1) {
-      best = mid;
-      low = mid + 1;
+    const textWidth = Math.min(maxWidth, context.measureText('0').width * 34);
+    const lineCount = countLines(text, textWidth, context);
+    const lineHeight = getLineHeight(fontSize);
+
+    if (lineCount * fontSize * lineHeight <= maxHeight + 1) {
+      best = fontSize;
+      low = fontSize + 1;
     } else {
-      high = mid - 1;
+      high = fontSize - 1;
     }
   }
 
   applyTypography(textEl, best);
+}
+
+/**
+ * Estimates wrapped lines using canvas text widths.
+ * @param {string} text Verse content
+ * @param {number} maxWidth Maximum width per line
+ * @param {CanvasRenderingContext2D} context Canvas text measurer
+ * @returns {number} Estimated rendered line count
+ */
+function countLines(text: string, maxWidth: number, context: CanvasRenderingContext2D): number {
+  const spaceWidth = context.measureText(' ').width;
+  return text.split(/\r?\n/).reduce((total, paragraph) => {
+    if (!paragraph.trim()) {
+      return total + 1;
+    }
+
+    let lines = 1;
+    let lineWidth = 0;
+    for (const word of paragraph.trim().split(/\s+/)) {
+      const wordWidth = context.measureText(word).width;
+      if (lineWidth > 0 && lineWidth + spaceWidth + wordWidth > maxWidth) {
+        lines++;
+        lineWidth = 0;
+      }
+
+      if (wordWidth > maxWidth) {
+        const wrappedLines = Math.ceil(wordWidth / maxWidth);
+        lines += wrappedLines - 1;
+        lineWidth = wordWidth % maxWidth || maxWidth;
+      } else if (lineWidth === 0) {
+        lineWidth = wordWidth;
+      } else {
+        lineWidth += spaceWidth + wordWidth;
+      }
+    }
+
+    return total + lines;
+  }, 0);
+}
+
+/**
+ * Returns the shared canvas text-measurement context.
+ * @returns {CanvasRenderingContext2D | null} Shared context or `null` when unavailable
+ */
+function getTextMeasurer(): CanvasRenderingContext2D | null {
+  if (textMeasurer === undefined) {
+    textMeasurer = document.createElement('canvas').getContext('2d');
+  }
+  return textMeasurer;
+}
+
+/**
+ * Clamps a value between its lower and upper bounds.
+ * @param {number} value Value to clamp
+ * @param {number} min Lower bound
+ * @param {number} max Upper bound
+ * @returns {number} Clamped value
+ */
+function clamp(value: number, min: number, max: number): number {
+  return Math.min(Math.max(value, min), max);
+}
+
+/**
+ * Returns the line-height ratio used by verse text.
+ * @param {number} fontSizePx Font size in pixels
+ * @returns {number} Line-height ratio
+ */
+function getLineHeight(fontSizePx: number): number {
+  return fontSizePx >= 52 ? 1.14 : fontSizePx >= 32 ? 1.24 : 1.36;
 }
 
 /**
@@ -87,7 +184,6 @@ function fitSingleVerseElement(bodyEl: HTMLElement): void {
  * @param {number} fontSizePx Schriftgröße in Pixeln
  */
 function applyTypography(textEl: HTMLElement, fontSizePx: number): void {
-  const lineHeight = fontSizePx >= 52 ? 1.14 : fontSizePx >= 32 ? 1.24 : 1.36;
   textEl.style.fontSize = `${fontSizePx}px`;
-  textEl.style.lineHeight = String(lineHeight);
+  textEl.style.lineHeight = String(getLineHeight(fontSizePx));
 }

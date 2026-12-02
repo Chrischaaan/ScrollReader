@@ -8,8 +8,6 @@ describe('ReadingProgressService', () => {
 
   beforeEach(() => {
     localStorage.clear();
-    document.cookie = 'X-SR-Book=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
-    document.cookie = 'X-SR-Chapter=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
 
     TestBed.configureTestingModule({
       providers: [provideZonelessChangeDetection()],
@@ -30,10 +28,14 @@ describe('ReadingProgressService', () => {
     expect(service.load()).toEqual({ book: 'PSA', chapter: 23, verse: 4 });
   });
 
-  it('falls back to legacy cookies when localStorage is empty', () => {
+  it('ignores legacy cookies when localStorage is empty', () => {
     document.cookie = 'X-SR-Book=JHN; path=/';
     document.cookie = 'X-SR-Chapter=3; path=/';
 
-    expect(service.load()).toEqual({ book: 'JHN', chapter: 3, verse: 1 });
+    expect(service.load()).toEqual({
+      book: DEFAULT_BOOK_ID,
+      chapter: DEFAULT_CHAPTER,
+      verse: 1,
+    });
   });
 });

@@ -3,8 +3,8 @@ import { ChangeDetectionStrategy, Component, input } from '@angular/core';
 /** Zeigt das aktuelle Buch, Kapitel, die Versnummer sowie den Kapitel-Fortschrittsbalken. */
 @Component({
   selector: 'sr-reader-header',
-  templateUrl: './reader-header.html',
-  styleUrl: './reader-header.scss',
+  templateUrl: './reader-header.component.html',
+  styleUrl: './reader-header.component.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReaderHeader {

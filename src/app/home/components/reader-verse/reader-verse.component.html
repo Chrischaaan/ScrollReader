@@ -1,0 +1,15 @@
+<article class="slide-body">
+  <p class="verse-text" [style.--verse-est]="estimateFontSize(verse().content)">
+    @if (verse().segments?.length) {
+      @for (segment of verse().segments; track $index) {
+        @if (segment.wordsOfJesus) {
+          <span class="words-of-jesus">{{ segment.text }}</span>
+        } @else {
+          {{ segment.text }}
+        }
+      }
+    } @else {
+      {{ verse().content }}
+    }
+  </p>
+</article>
