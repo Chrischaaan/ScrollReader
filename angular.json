@@ -53,12 +53,6 @@
                   "maximumError": "8kB"
                 }
               ],
-              "fileReplacements": [
-                {
-                  "replace": "src/environments/environment.ts",
-                  "with": "src/environments/environment.prod.ts"
-                }
-              ],
               "outputHashing": "all",
               "serviceWorker": "ngsw-config.json",
               "extractLicenses": false
@@ -70,12 +64,10 @@
           "builder": "@angular/build:dev-server",
           "configurations": {
             "development": {
-              "buildTarget": "ScrollReaderApp:build:development",
-              "proxyConfig": "proxy-local.conf.json"
+              "buildTarget": "ScrollReaderApp:build:development"
             },
             "production": {
-              "buildTarget": "ScrollReaderApp:build:production",
-              "proxyConfig": "proxy.conf.json"
+              "buildTarget": "ScrollReaderApp:build:production"
             }
           },
           "defaultConfiguration": "development"

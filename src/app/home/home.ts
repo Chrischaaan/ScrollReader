@@ -12,10 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
-import { BibleVerse } from '@sr/shared/api';
-import { BibleApiService } from '@sr/shared/api/api/bible-helloao-api.service';
-import { TranslationBook } from '@sr/shared/api/api/translation-books.interface';
-import { CookieService } from 'ngx-cookie-service';
+import { BibleApiService, BibleVerse, TranslationBook } from '@sr/shared/api';
 import { Subscription } from 'rxjs';
 import Swiper from 'swiper';
 import { register as registerSwiper } from 'swiper/element/bundle';
@@ -23,12 +20,10 @@ import { register as registerSwiper } from 'swiper/element/bundle';
 registerSwiper();
 
 const STORAGE_KEY = 'sr:reading-position';
-const COOKIE_BOOK_KEY = 'X-SR-Book';
-const COOKIE_CHAPTER_KEY = 'X-SR-Chapter';
-const COOKIE_VERSE_KEY = 'X-SR-Verse';
+const LEGACY_COOKIE_BOOK_KEY = 'X-SR-Book';
+const LEGACY_COOKIE_CHAPTER_KEY = 'X-SR-Chapter';
 const DEFAULT_BOOK_ID = 'MAT';
 const DEFAULT_CHAPTER = 1;
-const DEFAULT_VERSE = 1;
 const MIN_FONT_PX = 16;
 const MAX_FONT_PX = 112;
 
@@ -82,7 +77,6 @@ type LandingPosition = 'first' | 'last' | number;
 export class Home implements OnInit, AfterViewInit {
   private bibleApiService = inject(BibleApiService);
   private formBuilder = inject(NonNullableFormBuilder);
-  private cookieService = inject(CookieService);
   private destroyRef = inject(DestroyRef);
 
   @ViewChild('swiperContainer') private swiperContainer?: ElementRef<SwiperHostElement>;
@@ -465,13 +459,7 @@ export class Home implements OnInit, AfterViewInit {
         this.verses.set(loadedVerses);
         const targetIndex = this.resolveTargetVerseIndex(loadedVerses, landing);
         this.currentVerseIndex.set(targetIndex);
-
-        const activeVerse = loadedVerses[targetIndex];
-        if (activeVerse) {
-          this.savePosition(bookId, chapter, activeVerse.number);
-        } else {
-          this.savePosition(bookId, chapter, DEFAULT_VERSE);
-        }
+        this.savePosition(bookId, chapter, loadedVerses[targetIndex]?.number ?? 1);
 
         this.isLoading.set(false);
         this.isBoundaryLoading = false;
@@ -657,28 +645,33 @@ export class Home implements OnInit, AfterViewInit {
       // Fallback auf Cookies falls localStorage blockiert oder ungültig
     }
 
-    const cookieBook = this.cookieService.get(COOKIE_BOOK_KEY) || DEFAULT_BOOK_ID;
-    const cookieChapter = Number(this.cookieService.get(COOKIE_CHAPTER_KEY)) || DEFAULT_CHAPTER;
-    const cookieVerse = Number(this.cookieService.get(COOKIE_VERSE_KEY)) || DEFAULT_VERSE;
+    const cookieBook = this.readLegacyCookie(LEGACY_COOKIE_BOOK_KEY) || DEFAULT_BOOK_ID;
+    const cookieChapter = Number(this.readLegacyCookie(LEGACY_COOKIE_CHAPTER_KEY)) || DEFAULT_CHAPTER;
 
     return {
       book: cookieBook,
       chapter: Math.max(1, cookieChapter),
-      verse: Math.max(1, cookieVerse),
+      verse: 1,
     };
   }
 
   private savePosition(book: string, chapter: number, verse: number): void {
-    const position: ReadingPosition = { book, chapter, verse };
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(position));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ book, chapter, verse }));
     } catch {
       // Speicher voll oder eingeschränkt
     }
+  }
 
-    this.cookieService.set(COOKIE_BOOK_KEY, book, 90);
-    this.cookieService.set(COOKIE_CHAPTER_KEY, String(chapter), 90);
-    this.cookieService.set(COOKIE_VERSE_KEY, String(verse), 90);
+  private readLegacyCookie(name: string): string {
+    if (typeof document === 'undefined' || !document.cookie) {
+      return '';
+    }
+    const prefix = `${encodeURIComponent(name)}=`;
+    const match = document.cookie
+      .split('; ')
+      .find((entry) => entry.startsWith(prefix));
+    return match ? decodeURIComponent(match.slice(prefix.length)) : '';
   }
 
   private clamp(value: number, min: number, max: number): number {

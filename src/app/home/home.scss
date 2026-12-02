@@ -205,21 +205,6 @@ swiper-slide {
   cursor: pointer;
 }
 
-.loader-ring {
-  width: 1.75rem;
-  height: 1.75rem;
-  border-radius: 50%;
-  border: 2.5px solid var(--sr-border);
-  border-top-color: var(--sr-accent);
-  animation: spin 0.85s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
 .reader-dock {
   @extend %glass;
   position: relative;

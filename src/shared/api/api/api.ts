@@ -1,3 +1,4 @@
-export * from './bible-api.service';
-import { BibleApiService } from './bible-helloao-api.service';
-export const APIS = [BibleApiService];
+export * from './bible-helloao-api.service';
+export * from './translation-book-chapter.interface';
+export * from './translation-books.interface';
+export * from './translation.interface';

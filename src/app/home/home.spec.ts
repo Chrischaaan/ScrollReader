@@ -1,9 +1,7 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { BibleVerse } from '@sr/shared/api';
-import { BibleApiService } from '@sr/shared/api/api/bible-helloao-api.service';
-import { TranslationBook } from '@sr/shared/api/api/translation-books.interface';
+import { BibleApiService, BibleVerse, TranslationBook } from '@sr/shared/api';
 import { of } from 'rxjs';
 import { Home } from './home';
 
