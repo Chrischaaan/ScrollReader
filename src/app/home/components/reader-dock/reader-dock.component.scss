@@ -54,29 +54,4 @@
 .dock-nav {
   display: flex;
   align-items: center;
-  gap: 0.35rem;
-}
-
-.nav-icon-btn {
-  width: 2.35rem;
-  height: 2.35rem;
-  border-radius: 0.85rem;
-  border: 1px solid var(--sr-border);
-  background: var(--sr-surface-strong);
-  color: var(--sr-text);
-  font: inherit;
-  font-size: 1rem;
-  font-weight: 600;
-  cursor: pointer;
-  display: grid;
-  place-items: center;
-
-  &:disabled {
-    opacity: 0.35;
-    cursor: default;
-  }
-
-  &:not(:disabled):active {
-    transform: scale(0.96);
-  }
 }

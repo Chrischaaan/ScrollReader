@@ -1,6 +1,6 @@
 import Swiper from 'swiper';
 import { register as registerSwiper } from 'swiper/element/bundle';
-import { ReaderSlide } from './bible-navigation.util';
+import { ReaderSlide, VersesPerPage } from '../reader/reader-navigation.util';
 import { fitVisibleVerseElements } from './verse-typography.util';
 
 registerSwiper();
@@ -14,6 +14,7 @@ type BoundarySlide = Extract<ReaderSlide, { kind: 'boundary' }>;
 
 interface ReaderSwiperCallbacks {
   slides: () => ReaderSlide[];
+  versesPerPage: () => VersesPerPage;
   previousBoundaryOffset: () => number;
   isBoundaryLoading: () => boolean;
   onVerseChange: (slide: VerseSlide) => void;
@@ -53,26 +54,6 @@ export class ReaderSwiperController {
         this.scheduleFitVisibleVerses();
       });
       this.resizeObserver.observe(viewport);
-    }
-  }
-
-  /** Moves to the previous slide when boundary navigation is idle. */
-  public goToPreviousSlide(): void {
-    const swiper = this.getSwiper();
-    if (swiper && !this.callbacks.isBoundaryLoading() && swiper.activeIndex > 0) {
-      swiper.slidePrev();
-    }
-  }
-
-  /** Moves to the next slide when boundary navigation is idle. */
-  public goToNextSlide(): void {
-    const swiper = this.getSwiper();
-    if (
-      swiper &&
-      !this.callbacks.isBoundaryLoading() &&
-      swiper.activeIndex < this.callbacks.slides().length - 1
-    ) {
-      swiper.slideNext();
     }
   }
 
@@ -121,7 +102,9 @@ export class ReaderSwiperController {
 
     this.slideSyncTimerId = setTimeout(() => {
       const swiper = this.getSwiper();
-      const targetSlideIndex = this.callbacks.previousBoundaryOffset() + verseIndex;
+      const targetSlideIndex =
+        this.callbacks.previousBoundaryOffset() +
+        Math.floor(verseIndex / this.callbacks.versesPerPage());
 
       if (swiper) {
         this.isProgrammaticSlide = true;

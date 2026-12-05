@@ -17,10 +17,12 @@ export type ReaderSlide =
     }
   | {
       kind: 'verse';
-      verse: BibleVerse;
-      indexInChapter: number;
+      verses: BibleVerse[];
+      startIndexInChapter: number;
       key: string;
     };
+
+export type VersesPerPage = 1 | 2 | 3;
 
 export type LandingPosition = 'first' | 'last' | number;
 
@@ -98,6 +100,7 @@ export function getAdjacentChapterTarget(
  * @param {BibleVerse[]} verses Geladene Verse
  * @param {ChapterTarget | null} prevTarget Vorheriges Kapitel/Buch
  * @param {ChapterTarget | null} nextTarget Nächstes Kapitel/Buch
+ * @param {VersesPerPage} versesPerPage Anzahl Verse je Slide
  * @returns {ReaderSlide[]} Fertige Slide-Liste
  */
 export function buildReaderSlides(
@@ -106,6 +109,7 @@ export function buildReaderSlides(
   verses: BibleVerse[],
   prevTarget: ChapterTarget | null,
   nextTarget: ChapterTarget | null,
+  versesPerPage: VersesPerPage = 1,
 ): ReaderSlide[] {
   const list: ReaderSlide[] = [];
 
@@ -118,14 +122,15 @@ export function buildReaderSlides(
     });
   }
 
-  verses.forEach((verse, index) => {
+  for (let index = 0; index < verses.length; index += versesPerPage) {
+    const pageVerses = verses.slice(index, index + versesPerPage);
     list.push({
       kind: 'verse',
-      verse,
-      indexInChapter: index,
-      key: `${bookId}:${chapter}:${verse.number}`,
+      verses: pageVerses,
+      startIndexInChapter: index,
+      key: `${bookId}:${chapter}:${pageVerses[0].number}`,
     });
-  });
+  }
 
   if (nextTarget && verses.length > 0) {
     list.push({

@@ -12,17 +12,17 @@ import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReaderBoundaryCard } from './components/reader-boundary-card/reader-boundary-card.component';
 import { ReaderDock } from './components/reader-dock/reader-dock.component';
 import { ReaderHeader } from './components/reader-header/reader-header.component';
-import { ReaderVerse } from './components/reader-verse/reader-verse.component';
+import { ReaderVersePage } from './components/reader-verse-page/reader-verse-page.component';
 import { ReaderSwiperController, SwiperHostElement } from './reader-swiper.controller';
-import { ReaderSession } from './reader-session.service';
-import { ReaderSlide } from './bible-navigation.util';
+import { ReaderSession } from './services/reader-session.service';
+import { ReaderSlide, VersesPerPage } from '../reader/reader-navigation.util';
 
 /** Home-Komponente für versweises Bibel-Scrolling im Shorts-Stil */
 @Component({
   selector: 'sr-home',
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
-  imports: [ReaderBoundaryCard, ReaderDock, ReaderHeader, ReaderVerse],
+  imports: [ReaderBoundaryCard, ReaderDock, ReaderHeader, ReaderVersePage],
   providers: [ReaderSession],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })
@@ -35,10 +35,14 @@ export class Home implements OnInit, AfterViewInit {
 
   private readonly swiper = new ReaderSwiperController({
     slides: (): ReaderSlide[] => this.reader.slides(),
+    versesPerPage: (): VersesPerPage => this.reader.versesPerPage(),
     previousBoundaryOffset: (): number => this.reader.previousBoundaryOffset(),
     isBoundaryLoading: (): boolean => this.reader.isBoundaryLoading(),
     onVerseChange: (slide): void =>
-      this.reader.setActiveVerse(slide.indexInChapter, slide.verse.number),
+      this.reader.setActiveVerse(
+        slide.startIndexInChapter,
+        slide.verses[0]?.number ?? 1,
+      ),
     onBoundaryReached: (slide): void =>
       this.reader.navigateToBoundary(slide.target, slide.direction),
   });
@@ -60,14 +64,13 @@ export class Home implements OnInit, AfterViewInit {
     );
   }
 
-  /** Wechselt per Klick oder Barrierefreiheit zum vorherigen Vers oder Kapitel. */
-  public goToPreviousSlide(): void {
-    this.swiper.goToPreviousSlide();
-  }
-
-  /** Wechselt per Klick oder Barrierefreiheit zum nächsten Vers oder Kapitel. */
-  public goToNextSlide(): void {
-    this.swiper.goToNextSlide();
+  /**
+   * Changes the page size and keeps the current verse visible.
+   * @param {VersesPerPage} count Number of verses per page
+   */
+  public setVersesPerPage(count: VersesPerPage): void {
+    this.reader.setVersesPerPage(count);
+    this.swiper.syncToVerse(this.reader.currentVerseIndex());
   }
 
   /**

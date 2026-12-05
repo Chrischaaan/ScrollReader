@@ -1,7 +1,14 @@
 import { provideZonelessChangeDetection } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { BibleApiService, BibleVerse, TranslationBook } from '@sr/shared/api';
+import {
+  BibleTranslationOption,
+  BibleVerse,
+  BollsBibleApiService,
+  HelloAOBibleApiService,
+  Translation,
+  TranslationBook,
+} from '@sr/shared/api';
 import { of } from 'rxjs';
 import { Home } from './home.component';
 
@@ -47,6 +54,90 @@ const MOCK_BOOKS: TranslationBook[] = [
   },
 ];
 
+const MOCK_TRANSLATIONS: Translation[] = [
+  {
+    id: 'deu_elbbk',
+    name: 'Elberfelder Bibel',
+    englishName: 'Elberfelder Bible',
+    website: 'https://example.test',
+    licenseUrl: 'https://example.test/license',
+    shortName: 'ELB',
+    language: 'deu',
+    languageName: 'Deutsch',
+    languageEnglishName: 'German',
+    textDirection: 'ltr',
+    availableFormats: ['json'],
+    listOfBooksApiLink: '/api/deu_elbbk/books.json',
+    numberOfBooks: 66,
+    totalNumberOfChapters: 1189,
+    totalNumberOfVerses: 31000,
+  },
+  {
+    id: 'deu_l12',
+    name: 'Lutherbibel 1912',
+    englishName: 'Luther Bible 1912',
+    website: 'https://example.test',
+    licenseUrl: 'https://example.test/license',
+    shortName: 'L12',
+    language: 'deu',
+    languageName: 'Deutsch',
+    languageEnglishName: 'German',
+    textDirection: 'ltr',
+    availableFormats: ['json'],
+    listOfBooksApiLink: '/api/deu_l12/books.json',
+    numberOfBooks: 66,
+    totalNumberOfChapters: 1189,
+    totalNumberOfVerses: 31000,
+  },
+  {
+    id: 'deu_usfm',
+    name: 'USFM-only translation',
+    englishName: 'USFM-only translation',
+    website: 'https://example.test',
+    licenseUrl: 'https://example.test/license',
+    shortName: 'USFM',
+    language: 'deu',
+    languageName: 'Deutsch',
+    languageEnglishName: 'German',
+    textDirection: 'ltr',
+    availableFormats: ['usfm'],
+    listOfBooksApiLink: '/api/deu_usfm/books.json',
+    numberOfBooks: 66,
+    totalNumberOfChapters: 1189,
+    totalNumberOfVerses: 31000,
+  },
+];
+
+const MOCK_BOLLS_TRANSLATIONS: BibleTranslationOption[] = [
+  {
+    id: 'bolls:HFA',
+    provider: 'bolls',
+    providerId: 'HFA',
+    name: 'Hoffnung für Alle',
+    shortName: 'HFA',
+    language: 'deu',
+    languageName: 'Deutsch',
+  },
+  {
+    id: 'bolls:NeU',
+    provider: 'bolls',
+    providerId: 'NeU',
+    name: 'Neue evangelistische Übersetzung',
+    shortName: 'NeÜ',
+    language: 'deu',
+    languageName: 'Deutsch',
+  },
+  {
+    id: 'bolls:S00',
+    provider: 'bolls',
+    providerId: 'S00',
+    name: 'Schlachter 2000',
+    shortName: 'S00',
+    language: 'deu',
+    languageName: 'Deutsch',
+  },
+];
+
 const MOCK_VERSES: Record<string, BibleVerse[]> = {
   'MAL:4': [
     { type: 'verse', number: 1, content: 'Denn siehe, der Tag kommt.' },
@@ -76,6 +167,13 @@ describe('Home', () => {
   let component: Home;
   let fixture: ComponentFixture<Home>;
   let apiMock: {
+    getAvailableTranslations: jest.Mock;
+    getBooks: jest.Mock;
+    getVerses: jest.Mock;
+    prefetchVerses: jest.Mock;
+  };
+  let bollsApiMock: {
+    getAvailableTranslations: jest.Mock;
     getBooks: jest.Mock;
     getVerses: jest.Mock;
     prefetchVerses: jest.Mock;
@@ -85,9 +183,18 @@ describe('Home', () => {
     localStorage.clear();
 
     apiMock = {
+      getAvailableTranslations: jest.fn(() => of(MOCK_TRANSLATIONS)),
       getBooks: jest.fn(() => of(MOCK_BOOKS)),
       getVerses: jest.fn((book: string, chapter: number) =>
         of(MOCK_VERSES[`${book}:${chapter}`] ?? []),
+      ),
+      prefetchVerses: jest.fn(),
+    };
+    bollsApiMock = {
+      getAvailableTranslations: jest.fn(() => of(MOCK_BOLLS_TRANSLATIONS)),
+      getBooks: jest.fn(() => of(MOCK_BOOKS)),
+      getVerses: jest.fn((translationId: string, bookId: string, chapter: number) =>
+        of(MOCK_VERSES[`${bookId}:${chapter}`] ?? []),
       ),
       prefetchVerses: jest.fn(),
     };
@@ -96,7 +203,8 @@ describe('Home', () => {
       imports: [Home],
       providers: [
         provideZonelessChangeDetection(),
-        { provide: BibleApiService, useValue: apiMock },
+        { provide: HelloAOBibleApiService, useValue: apiMock },
+        { provide: BollsBibleApiService, useValue: bollsApiMock },
       ],
     }).compileComponents();
   });
@@ -213,5 +321,103 @@ describe('Home', () => {
 
     expect(component.reader.selectedChapter()).toBe(1);
     expect(component.reader.currentVerse()?.number).toBe(1);
+  });
+
+  it('lets the reader settings menu select a multi-verse page', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 1, verse: 1 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const settingsButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu .settings-trigger',
+    ) as HTMLButtonElement;
+    settingsButton.click();
+    fixture.detectChanges();
+
+    const twoVersesButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu button[aria-label="2 Verse pro Ansicht"]',
+    ) as HTMLButtonElement;
+    twoVersesButton.click();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const verseSlides = component.reader.slides().filter((slide) => slide.kind === 'verse');
+    expect(component.reader.versesPerPage()).toBe(2);
+    expect(verseSlides[0]).toMatchObject({
+      kind: 'verse',
+      verses: [{ number: 1 }, { number: 2 }],
+    });
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        'sr-reader-settings-menu .settings-popover',
+      ),
+    ).toBeNull();
+  });
+
+  it('switches the current passage to a selected HelloAO translation', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 1, verse: 2 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const settingsButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu .settings-trigger',
+    ) as HTMLButtonElement;
+    settingsButton.click();
+    fixture.detectChanges();
+
+    const translationButtons = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        'sr-reader-settings-menu .translation-option',
+      ),
+    );
+    expect(translationButtons.map((button) => button.textContent).join(' ')).not.toContain(
+      'USFM-only translation',
+    );
+    translationButtons.find((button) => button.textContent?.includes('Lutherbibel 1912'))?.click();
+    await fixture.whenStable();
+
+    expect(component.reader.selectedTranslationId()).toBe('helloao:deu_l12');
+    expect(component.reader.currentVerse()?.number).toBe(2);
+    expect(localStorage.getItem('sr:translation')).toBe('helloao:deu_l12');
+    expect(apiMock.getBooks).toHaveBeenCalledWith('deu_l12');
+    expect(apiMock.getVerses).toHaveBeenCalledWith('MAT', 1, 'deu_l12');
+  });
+
+  it('switches to a Bolls translation through the second Bible service', async () => {
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const settingsButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu .settings-trigger',
+    ) as HTMLButtonElement;
+    settingsButton.click();
+    fixture.detectChanges();
+
+    const hopeForAll = Array.from(
+      (fixture.nativeElement as HTMLElement).querySelectorAll<HTMLButtonElement>(
+        'sr-reader-settings-menu .translation-option',
+      ),
+    ).find((button) => button.textContent?.includes('Hoffnung für Alle'));
+    expect(hopeForAll).toBeDefined();
+    hopeForAll?.click();
+    await fixture.whenStable();
+
+    expect(component.reader.selectedTranslationId()).toBe('bolls:HFA');
+    expect(bollsApiMock.getBooks).toHaveBeenCalledWith('HFA');
+    expect(bollsApiMock.getVerses).toHaveBeenCalledWith('HFA', 'MAT', 1);
   });
 });

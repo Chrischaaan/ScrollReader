@@ -3,10 +3,10 @@ import { HttpTestingController, provideHttpClientTesting } from '@angular/common
 import { provideZonelessChangeDetection } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import { BibleApiService, extractVerseParts, extractVerseText } from './bible-helloao-api.service';
+import { HelloAOBibleApiService, extractVerseParts, extractVerseText } from './helloao-bible-api.service';
 
-describe('BibleApiService (helloao)', () => {
-  let service: BibleApiService;
+describe('HelloAOBibleApiService', () => {
+  let service: HelloAOBibleApiService;
   let httpMock: HttpTestingController;
 
   beforeEach(() => {
@@ -17,7 +17,7 @@ describe('BibleApiService (helloao)', () => {
         provideHttpClientTesting(),
       ],
     });
-    service = TestBed.inject(BibleApiService);
+    service = TestBed.inject(HelloAOBibleApiService);
     httpMock = TestBed.inject(HttpTestingController);
   });
 
@@ -27,6 +27,54 @@ describe('BibleApiService (helloao)', () => {
 
   it('should be created', () => {
     expect(service).toBeTruthy();
+  });
+
+  it('fetches and caches the available HelloAO translations', () => {
+    let result: unknown[] = [];
+
+    service.getAvailableTranslations().subscribe((translations) => {
+      result = translations;
+    });
+
+    const request = httpMock.expectOne(
+      'https://bible.helloao.org/api/available_translations.json',
+    );
+    request.flush({ translations: [{ id: 'deu_elbbk' }] });
+    expect(result).toEqual([{ id: 'deu_elbbk' }]);
+
+    service.getAvailableTranslations().subscribe((translations) => {
+      result = translations;
+    });
+    expect(result).toEqual([{ id: 'deu_elbbk' }]);
+  });
+
+  it('requests books and chapter content for the selected translation', () => {
+    service.getBooks('deu_l12').subscribe();
+    httpMock.expectOne('https://bible.helloao.org/api/deu_l12/books.json').flush({ books: [] });
+
+    let verses: unknown[] = [];
+    service.getVerses('MAT', 1, 'deu_l12').subscribe((result) => {
+      verses = result;
+    });
+
+    httpMock
+      .expectOne('https://bible.helloao.org/api/deu_l12/MAT/1.json')
+      .flush({
+        chapter: {
+          number: 1,
+          footnotes: [],
+          content: [{ type: 'verse', number: 1, content: ['Vers aus der Lutherbibel.'] }],
+        },
+      });
+
+    expect(verses).toEqual([
+      {
+        type: 'verse',
+        number: 1,
+        content: 'Vers aus der Lutherbibel.',
+        segments: [{ text: 'Vers aus der Lutherbibel.' }],
+      },
+    ]);
   });
 
   it('extracts wordsOfJesus and poem objects while stripping footnotes and headings', () => {

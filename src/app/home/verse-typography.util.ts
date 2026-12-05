@@ -62,9 +62,20 @@ export function fitVisibleVerseElements(
   const end = Math.min(slideBodies.length - 1, activeVerseIndex + 2);
 
   for (const body of slideBodies.slice(start, end + 1)) {
-    const textEl = body.querySelector<HTMLElement>('.verse-text');
-    if (textEl) {
-      fitVerseText(textEl, textEl.textContent ?? '', maxWidth, maxHeight, dynamicMax, context);
+    const textElements = Array.from(body.querySelectorAll<HTMLElement>('.verse-text'));
+    const verseHeight =
+      textElements.length === 1
+        ? maxHeight
+        : (maxHeight / Math.max(1, textElements.length)) * 0.88;
+    for (const textEl of textElements) {
+      fitVerseText(
+        textEl,
+        textEl.textContent ?? '',
+        maxWidth,
+        verseHeight,
+        dynamicMax,
+        context,
+      );
     }
   }
 }

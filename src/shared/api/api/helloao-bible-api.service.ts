@@ -3,10 +3,12 @@ import { inject, Injectable } from '@angular/core';
 import { catchError, map, Observable, shareReplay, throwError, timeout } from 'rxjs';
 import { BibleVerse, BibleVerseSegment } from '../model/bible-verse.model';
 import { ChapterVerse, TranslationBookChapter } from './translation-book-chapter.interface';
-import { TranslationBook, TranslationBooks } from './translation-books.interface';
+import { TranslationBooks } from './translation-books.interface';
+import { AvailableTranslations, Translation } from './translation.interface';
 
 const MAX_CHAPTER_CACHE_ENTRIES = 40;
 const API_REQUEST_TIMEOUT_MS = 15_000;
+export const DEFAULT_HELLOAO_TRANSLATION_ID = 'deu_elbbk';
 const OPENING_PUNCTUATION = /[([{«„"']$/;
 const CLOSING_OR_JOINED_PUNCTUATION = /^[.,;:!?)\]}»“”’'\-–—]/;
 
@@ -130,30 +132,55 @@ function trimBufferEnd(buffer: VerseBuffer): void {
 @Injectable({
   providedIn: 'root',
 })
-export class BibleApiService {
+export class HelloAOBibleApiService {
   private http = inject(HttpClient);
-  private readonly translation = 'deu_elbbk/';
   private server = 'https://bible.helloao.org/api/';
 
-  private booksCache$?: Observable<TranslationBook[]>;
+  private translationsCache$?: Observable<Translation[]>;
+  private booksCache = new Map<string, Observable<TranslationBooks['books']>>();
   private chapterCache = new Map<string, Observable<BibleVerse[]>>();
 
+  /** Returns the translations available from HelloAO. */
+  public getAvailableTranslations(): Observable<Translation[]> {
+    if (!this.translationsCache$) {
+      this.translationsCache$ = this.http
+        .get<AvailableTranslations>(`${this.server}available_translations.json`)
+        .pipe(
+          timeout(API_REQUEST_TIMEOUT_MS),
+          map((response) => response.translations),
+          shareReplay({ bufferSize: 1, refCount: false }),
+          catchError((error) => {
+            this.translationsCache$ = undefined;
+            return throwError(() => error);
+          }),
+        );
+    }
+
+    return this.translationsCache$;
+  }
+
   /** Gibt alle biblischen Bücher sortiert in der üblichen Reihenfolge zurück. */
-  public getBooks(): Observable<TranslationBook[]> {
-    if (!this.booksCache$) {
-      const url = `${this.server}${this.translation}books.json`;
-      this.booksCache$ = this.http.get<TranslationBooks>(url).pipe(
+  public getBooks(
+    translationId: string = DEFAULT_HELLOAO_TRANSLATION_ID,
+  ): Observable<TranslationBooks['books']> {
+    const cached = this.booksCache.get(translationId);
+    if (cached) {
+      return cached;
+    }
+
+    const request$ = this.http
+      .get<TranslationBooks>(`${this.server}${translationId}/books.json`)
+      .pipe(
         timeout(API_REQUEST_TIMEOUT_MS),
         map((res) => [...res.books].sort((a, b) => a.order - b.order)),
         shareReplay({ bufferSize: 1, refCount: false }),
         catchError((error) => {
-          this.booksCache$ = undefined;
+          this.booksCache.delete(translationId);
           return throwError(() => error);
         }),
       );
-    }
-
-    return this.booksCache$;
+    this.booksCache.set(translationId, request$);
+    return request$;
   }
 
   /**
@@ -162,14 +189,18 @@ export class BibleApiService {
    * @param {number} chapter Kapitelnummer
    * @returns {Observable<BibleVerse[]>} Array mit Versen des Kapitels
    */
-  public getVerses(book: string, chapter: number): Observable<BibleVerse[]> {
-    const cacheKey = `${book}:${chapter}`;
+  public getVerses(
+    book: string,
+    chapter: number,
+    translationId: string = DEFAULT_HELLOAO_TRANSLATION_ID,
+  ): Observable<BibleVerse[]> {
+    const cacheKey = `${translationId}:${book}:${chapter}`;
     const cached = this.chapterCache.get(cacheKey);
     if (cached) {
       return cached;
     }
 
-    const url = `${this.server}${this.translation}${book}/${chapter}.json`;
+    const url = `${this.server}${translationId}/${book}/${chapter}.json`;
     const request$ = this.http.get<TranslationBookChapter>(url).pipe(
       timeout(API_REQUEST_TIMEOUT_MS),
       map((bookChapter: TranslationBookChapter) => this.mapChapterToVerses(bookChapter)),
@@ -191,13 +222,17 @@ export class BibleApiService {
   }
 
   /** Lädt ein Kapitel still im Hintergrund vor, sofern es noch nicht im Cache liegt. */
-  public prefetchVerses(book: string, chapter: number): void {
-    const cacheKey = `${book}:${chapter}`;
+  public prefetchVerses(
+    book: string,
+    chapter: number,
+    translationId: string = DEFAULT_HELLOAO_TRANSLATION_ID,
+  ): void {
+    const cacheKey = `${translationId}:${book}:${chapter}`;
     if (this.chapterCache.has(cacheKey)) {
       return;
     }
 
-    this.getVerses(book, chapter).subscribe({
+    this.getVerses(book, chapter, translationId).subscribe({
       error: () => {
         // Prefetch-Fehler still ignorieren; beim echten Öffnen wird erneut geladen.
       },

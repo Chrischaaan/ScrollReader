@@ -24,23 +24,15 @@
   </form>
 
   <div class="dock-nav">
-    <button
-      type="button"
-      class="nav-icon-btn"
-      aria-label="Vorheriger Vers"
-      [disabled]="!canGoPrev()"
-      (click)="previousRequested.emit()"
-    >
-      ↑
-    </button>
-    <button
-      type="button"
-      class="nav-icon-btn"
-      aria-label="Nächster Vers"
-      [disabled]="!canGoNext()"
-      (click)="nextRequested.emit()"
-    >
-      ↓
-    </button>
+    <sr-reader-settings-menu
+      [versesPerPage]="versesPerPage()"
+      [translations]="translations()"
+      [selectedTranslationId]="selectedTranslationId()"
+      [translationsLoading]="translationsLoading()"
+      [translationsError]="translationsError()"
+      (versesPerPageSelected)="versesPerPageSelected.emit($event)"
+      (translationSelected)="translationSelected.emit($event)"
+      (retryTranslations)="retryTranslations.emit()"
+    />
   </div>
 </footer>

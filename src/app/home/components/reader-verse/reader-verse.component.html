@@ -1,5 +1,8 @@
-<article class="slide-body">
+<div class="verse-item">
   <p class="verse-text" [style.--verse-est]="estimateFontSize(verse().content)">
+    <sup class="verse-number" [attr.aria-label]="'Vers ' + verse().number">
+      {{ verse().number }}
+    </sup>
     @if (verse().segments?.length) {
       @for (segment of verse().segments; track $index) {
         @if (segment.wordsOfJesus) {
@@ -12,4 +15,4 @@
       {{ verse().content }}
     }
   </p>
-</article>
+</div>

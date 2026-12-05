@@ -1,0 +1,96 @@
+<div class="settings-menu">
+  <button
+    type="button"
+    class="settings-trigger"
+    aria-label="Leser-Einstellungen"
+    aria-controls="reader-settings"
+    [attr.aria-expanded]="isOpen()"
+    (click)="toggle()"
+  >
+    <svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M4 6h16M4 12h16M4 18h16" />
+    </svg>
+  </button>
+
+  @if (isOpen()) {
+    <section
+      id="reader-settings"
+      class="settings-popover sr-glass"
+      aria-label="Leser-Einstellungen"
+    >
+      <h2 class="settings-title">Verse pro Ansicht</h2>
+      <div class="verse-count-options" aria-label="Anzahl Verse pro Ansicht">
+        @for (count of verseCounts; track count) {
+          <button
+            type="button"
+            class="verse-count-option"
+            [class.is-selected]="versesPerPage() === count"
+            [attr.aria-pressed]="versesPerPage() === count"
+            [attr.aria-label]="count + ' Verse pro Ansicht'"
+            (click)="selectVerseCount(count)"
+          >
+            {{ count }}
+          </button>
+        }
+      </div>
+
+      <div class="settings-divider"></div>
+      <h2 class="settings-title">Übersetzung</h2>
+
+      @if (translationsLoading()) {
+        <p class="translation-message" aria-live="polite">Übersetzungen werden geladen …</p>
+      } @else if (translationsError(); as error) {
+        <p class="translation-message" role="alert">{{ error }}</p>
+        <button type="button" class="retry-button" (click)="retryTranslations.emit()">
+          Erneut versuchen
+        </button>
+      } @else {
+        @if (selectedTranslation(); as selected) {
+          <p class="selected-translation">
+            Aktuell:
+            <strong>{{ selected.name }} ({{ selected.provider === 'bolls' ? 'Bolls' : 'HelloAO' }})</strong>
+          </p>
+        }
+
+        <label class="translation-search-label" for="translation-search">
+          Übersetzung suchen
+        </label>
+        <input
+          #translationQuery
+          id="translation-search"
+          class="translation-search"
+          type="search"
+          placeholder="Name, Sprache oder Kürzel"
+          [value]="translationSearch()"
+          (input)="setTranslationSearch(translationQuery.value)"
+        />
+
+        <div class="translation-options" aria-label="Verfügbare Übersetzungen">
+          @for (translation of visibleTranslations(); track translation.id) {
+            <button
+              type="button"
+              class="translation-option"
+              [class.is-selected]="selectedTranslationId() === translation.id"
+              [attr.aria-pressed]="selectedTranslationId() === translation.id"
+              (click)="translationSelected.emit(translation.id)"
+            >
+              <span class="translation-name">{{ translation.name }}</span>
+              <span class="translation-meta">
+                {{ translation.shortName }} · {{ translation.languageName }} ·
+                {{ translation.provider === 'bolls' ? 'Bolls' : 'HelloAO' }}
+              </span>
+            </button>
+          } @empty {
+            <p class="translation-message">Keine passende Übersetzung gefunden.</p>
+          }
+        </div>
+        @if (translationMatchCount() > visibleTranslations().length) {
+          <p class="translation-message">
+            {{ visibleTranslations().length }} von {{ translationMatchCount() }} Treffern.
+            Suche weiter, um die Liste einzugrenzen.
+          </p>
+        }
+      }
+    </section>
+  }
+</div>

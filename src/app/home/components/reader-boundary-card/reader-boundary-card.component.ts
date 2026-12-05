@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, Component, computed, input, output } from '@angular/core';
-import { ChapterTarget } from '../../bible-navigation.util';
+import { ChapterTarget } from '../../../reader/reader-navigation.util';
 
 /** Übergangskarte am Kapitel- oder Buchende zum Weiter- bzw. Zurückblättern. */
 @Component({

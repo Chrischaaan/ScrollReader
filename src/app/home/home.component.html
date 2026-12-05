@@ -53,7 +53,7 @@
               (navigate)="reader.navigateToBoundary(slide.target, slide.direction)"
             />
           } @else {
-            <sr-reader-verse [verse]="slide.verse" />
+            <sr-reader-verse-page [verses]="slide.verses" />
           }
         </swiper-slide>
       }
@@ -65,13 +65,15 @@
     [chapters]="reader.chapters()"
     [selectedBookId]="reader.selectedBookId()"
     [selectedChapter]="reader.selectedChapter()"
-    [canGoPrev]="reader.previousTarget() !== null || reader.currentVerseIndex() > 0"
-    [canGoNext]="
-      reader.nextTarget() !== null || reader.currentVerseIndex() < reader.verses().length - 1
-    "
+    [versesPerPage]="reader.versesPerPage()"
+    [translations]="reader.translations()"
+    [selectedTranslationId]="reader.selectedTranslationId()"
+    [translationsLoading]="reader.isTranslationsLoading()"
+    [translationsError]="reader.translationsErrorMessage()"
     (bookSelected)="reader.selectBook($event)"
     (chapterSelected)="reader.selectChapter($event)"
-    (previousRequested)="goToPreviousSlide()"
-    (nextRequested)="goToNextSlide()"
+    (versesPerPageSelected)="setVersesPerPage($event)"
+    (translationSelected)="reader.selectTranslation($event)"
+    (retryTranslations)="reader.retryTranslations()"
   />
 </div>
