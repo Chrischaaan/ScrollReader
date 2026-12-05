@@ -39,6 +39,20 @@ describe('fitVisibleVerseElements', () => {
     });
     container.append(body);
 
+    const groupedBody = document.createElement('article');
+    groupedBody.className = 'slide-body';
+    const shortVerse = document.createElement('p');
+    shortVerse.className = 'verse-text';
+    shortVerse.textContent = 'Kurz.';
+    const middleVerse = document.createElement('p');
+    middleVerse.className = 'verse-text';
+    middleVerse.textContent = 'Ein weiterer Vers.';
+    const longVerse = document.createElement('p');
+    longVerse.className = 'verse-text';
+    longVerse.textContent = 'A'.repeat(320);
+    groupedBody.append(shortVerse, middleVerse, longVerse);
+    container.append(groupedBody);
+
     let activeFont = '';
     const measureText = jest.fn((value: string) => ({
       width: value.length * Number.parseFloat(activeFont) * 0.5,
@@ -65,6 +79,9 @@ describe('fitVisibleVerseElements', () => {
       fitVisibleVerseElements(container, 0, 400, 600);
 
       expect(text.style.fontSize).toBe('50px');
+      expect(shortVerse.style.fontSize).toBe(middleVerse.style.fontSize);
+      expect(shortVerse.style.fontSize).toBe(longVerse.style.fontSize);
+      expect(Number.parseFloat(longVerse.style.fontSize)).toBeLessThan(50);
       expect(measureText).toHaveBeenCalled();
     } finally {
       getContext.mockRestore();

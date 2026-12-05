@@ -60,43 +60,57 @@ export function fitVisibleVerseElements(
   );
   const start = Math.max(0, activeVerseIndex - 2);
   const end = Math.min(slideBodies.length - 1, activeVerseIndex + 2);
+  const verseGap = clamp(window.innerHeight * 0.02, 0.35 * REM_PX, 1.1 * REM_PX);
 
   for (const body of slideBodies.slice(start, end + 1)) {
     const textElements = Array.from(body.querySelectorAll<HTMLElement>('.verse-text'));
-    const verseHeight =
-      textElements.length === 1
-        ? maxHeight
-        : (maxHeight / Math.max(1, textElements.length)) * 0.88;
-    for (const textEl of textElements) {
-      fitVerseText(
-        textEl,
-        textEl.textContent ?? '',
+    if (textElements.length === 0) {
+      continue;
+    }
+
+    const texts = textElements.map((textEl) => textEl.textContent ?? '');
+    const fontSizes = texts.map((text) =>
+      findVerseFontSize(
+        text,
         maxWidth,
-        verseHeight,
+        maxHeight,
         dynamicMax,
         context,
-      );
+      ),
+    );
+    const averageFontSize = Math.round(
+      fontSizes.reduce((total, fontSize) => total + fontSize, 0) / fontSizes.length,
+    );
+    const sharedFontSize = fitSharedVerseFontSize(
+      texts,
+      maxWidth,
+      maxHeight - verseGap * (textElements.length - 1),
+      averageFontSize,
+      context,
+    );
+
+    for (const textEl of textElements) {
+      applyTypography(textEl, sharedFontSize);
     }
   }
 }
 
 /**
  * Finds the largest font size whose estimated line layout fits the available space.
- * @param {HTMLElement} textEl Verse element to style
  * @param {string} text Plain verse text
  * @param {number} maxWidth Available line width
  * @param {number} maxHeight Available text height
  * @param {number} dynamicMax Upper font-size bound
  * @param {CanvasRenderingContext2D} context Canvas text measurer
+ * @returns {number} Largest font size that fits
  */
-function fitVerseText(
-  textEl: HTMLElement,
+function findVerseFontSize(
   text: string,
   maxWidth: number,
   maxHeight: number,
   dynamicMax: number,
   context: CanvasRenderingContext2D,
-): void {
+): number {
   let low = MIN_FONT_PX;
   let high = dynamicMax;
   let best = MIN_FONT_PX;
@@ -117,7 +131,49 @@ function fitVerseText(
     }
   }
 
-  applyTypography(textEl, best);
+  return best;
+}
+
+/**
+ * Reduces the average size only as much as needed for the complete verse group to fit.
+ * @param {string[]} texts Verse contents
+ * @param {number} maxWidth Available line width
+ * @param {number} maxHeight Available combined text height
+ * @param {number} upperBound Average font size to preserve when it fits
+ * @param {CanvasRenderingContext2D} context Canvas text measurer
+ * @returns {number} Largest shared size that fits the group
+ */
+function fitSharedVerseFontSize(
+  texts: string[],
+  maxWidth: number,
+  maxHeight: number,
+  upperBound: number,
+  context: CanvasRenderingContext2D,
+): number {
+  let low = MIN_FONT_PX;
+  let high = upperBound;
+  let best = MIN_FONT_PX;
+
+  while (low <= high) {
+    const fontSize = Math.floor((low + high) / 2);
+    context.font = `${fontSize}px ${VERSE_FONT}`;
+    const textWidth = Math.min(maxWidth, context.measureText('0').width * 34);
+    const lineHeight = getLineHeight(fontSize);
+    const groupHeight = texts.reduce(
+      (total, text) =>
+        total + countLines(text, textWidth, context) * fontSize * lineHeight,
+      0,
+    );
+
+    if (groupHeight <= maxHeight + 1) {
+      best = fontSize;
+      low = fontSize + 1;
+    } else {
+      high = fontSize - 1;
+    }
+  }
+
+  return best;
 }
 
 /**
