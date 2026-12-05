@@ -28,21 +28,16 @@ export const appConfig: ApplicationConfig = {
       const swUpdate = inject(SwUpdate);
       const appRef = inject(ApplicationRef);
 
-      if (!swUpdate.isEnabled) {
-        return;
+      if (swUpdate.isEnabled) {
+        const appIsStable$ = appRef.isStable.pipe(first((isStable) => isStable === true));
+        const everySixHours$ = interval(6 * 60 * 60 * 1000);
+        concat(appIsStable$, everySixHours$).subscribe(() => swUpdate.checkForUpdate());
+        swUpdate.versionUpdates.subscribe((event) => {
+          if (event.type === 'VERSION_READY') {
+            location.reload();
+          }
+        });
       }
-
-      const appIsStable$ = appRef.isStable.pipe(first((isStable) => isStable === true));
-      const everySixHours$ = interval(6 * 60 * 60 * 1000);
-      concat(appIsStable$, everySixHours$).subscribe(() => {
-        swUpdate.checkForUpdate().catch(() => undefined);
-      });
-
-      swUpdate.versionUpdates.subscribe((event) => {
-        if (event.type === 'VERSION_READY') {
-          location.reload();
-        }
-      });
     }),
   ],
 };

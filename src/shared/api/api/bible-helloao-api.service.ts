@@ -1,11 +1,12 @@
 import { HttpClient } from '@angular/common/http';
 import { inject, Injectable } from '@angular/core';
-import { catchError, map, Observable, shareReplay, throwError } from 'rxjs';
+import { catchError, map, Observable, shareReplay, throwError, timeout } from 'rxjs';
 import { BibleVerse, BibleVerseSegment } from '../model/bible-verse.model';
 import { ChapterVerse, TranslationBookChapter } from './translation-book-chapter.interface';
 import { TranslationBook, TranslationBooks } from './translation-books.interface';
 
 const MAX_CHAPTER_CACHE_ENTRIES = 40;
+const API_REQUEST_TIMEOUT_MS = 15_000;
 const OPENING_PUNCTUATION = /[([{«„"']$/;
 const CLOSING_OR_JOINED_PUNCTUATION = /^[.,;:!?)\]}»“”’'\-–—]/;
 
@@ -142,6 +143,7 @@ export class BibleApiService {
     if (!this.booksCache$) {
       const url = `${this.server}${this.translation}books.json`;
       this.booksCache$ = this.http.get<TranslationBooks>(url).pipe(
+        timeout(API_REQUEST_TIMEOUT_MS),
         map((res) => [...res.books].sort((a, b) => a.order - b.order)),
         shareReplay({ bufferSize: 1, refCount: false }),
         catchError((error) => {
@@ -169,6 +171,7 @@ export class BibleApiService {
 
     const url = `${this.server}${this.translation}${book}/${chapter}.json`;
     const request$ = this.http.get<TranslationBookChapter>(url).pipe(
+      timeout(API_REQUEST_TIMEOUT_MS),
       map((bookChapter: TranslationBookChapter) => this.mapChapterToVerses(bookChapter)),
       shareReplay({ bufferSize: 1, refCount: false }),
       catchError((error) => {
