@@ -1,6 +1,6 @@
 {
   "name": "scroll-reader",
-  "version": "2.0.4",
+  "version": "2.0.5",
   "scripts": {
     "ng": "ng",
     "serve": "ng serve",
@@ -13,7 +13,7 @@
     "-------": "generateApps",
     "incVersion": "standard-version",
     "git-pages": "npx angular-cli-ghpages --dir=dist/scrollreader/browser",
-    "publish": "npm run incVersion && npm run build && npm run git-pages"
+    "publish": "npm run incVersion && npm run build && npm run git-pages && git push"
   },
   "prettier": {
     "printWidth": 100,
