@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796680672375,
+  "timestamp": 1796682785623,
   "index": "/ScrollReader/index.html",
   "assetGroups": [
     {
@@ -13,7 +13,7 @@
       "urls": [
         "/ScrollReader/favicon.ico",
         "/ScrollReader/index.html",
-        "/ScrollReader/main-WJL75KD4.js",
+        "/ScrollReader/main-GBD5NUYU.js",
         "/ScrollReader/manifest.webmanifest",
         "/ScrollReader/styles-AU7XSIYP.css"
       ],
@@ -66,8 +66,8 @@
     "/ScrollReader/icons/ScrollReader512.png": "ae42ef770335f09ee9bd683785dddb83305e513c",
     "/ScrollReader/icons/ScrollReader72.png": "0d73ff439d0124fc3c7886964bebd65b065a0ece",
     "/ScrollReader/icons/ScrollReader96.png": "48dd99d52123e73d345ed6419bb7d5e652dd0f12",
-    "/ScrollReader/index.html": "544f852ef8375ae7f6e8ba4a55a86dfbfb4fba4f",
-    "/ScrollReader/main-WJL75KD4.js": "c815d06f9087f5673d11d6729d0c58b2ec88c349",
+    "/ScrollReader/index.html": "081c1f06cd5353d7b18806cad346b4bd7ddc54ea",
+    "/ScrollReader/main-GBD5NUYU.js": "916e4997876f78b263445eb411cc69f8d31a09bc",
     "/ScrollReader/manifest.webmanifest": "3d3032f45e9d180fef8cf7ea97bd2e402ed8bb10",
     "/ScrollReader/styles-AU7XSIYP.css": "eb7a27c8c5fe83313bc45c0a7ae177598000e0fc"
   },
