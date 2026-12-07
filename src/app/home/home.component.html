@@ -6,11 +6,24 @@
   </div>
 
   <sr-reader-header
+    [books]="reader.books()"
+    [chapters]="reader.chapters()"
+    [selectedBookId]="reader.selectedBookId()"
     [bookName]="reader.currentBook()?.commonName ?? 'Bibel'"
     [chapter]="reader.selectedChapter()"
     [verseNumber]="reader.currentVerse()?.number ?? null"
     [totalVerses]="reader.verses().length"
     [progressPercent]="reader.chapterProgressPercent()"
+    [versesPerPage]="reader.versesPerPage()"
+    [translations]="reader.translations()"
+    [selectedTranslationId]="reader.selectedTranslationId()"
+    [translationsLoading]="reader.isTranslationsLoading()"
+    [translationsError]="reader.translationsErrorMessage()"
+    (bookSelected)="reader.selectBook($event)"
+    (chapterSelected)="reader.selectChapter($event)"
+    (versesPerPageSelected)="setVersesPerPage($event)"
+    (translationSelected)="reader.selectTranslation($event)"
+    (retryTranslations)="reader.retryTranslations()"
   />
 
   <main #stageViewport class="reader-stage">
@@ -60,20 +73,4 @@
     </swiper-container>
   </main>
 
-  <sr-reader-dock
-    [books]="reader.books()"
-    [chapters]="reader.chapters()"
-    [selectedBookId]="reader.selectedBookId()"
-    [selectedChapter]="reader.selectedChapter()"
-    [versesPerPage]="reader.versesPerPage()"
-    [translations]="reader.translations()"
-    [selectedTranslationId]="reader.selectedTranslationId()"
-    [translationsLoading]="reader.isTranslationsLoading()"
-    [translationsError]="reader.translationsErrorMessage()"
-    (bookSelected)="reader.selectBook($event)"
-    (chapterSelected)="reader.selectChapter($event)"
-    (versesPerPageSelected)="setVersesPerPage($event)"
-    (translationSelected)="reader.selectTranslation($event)"
-    (retryTranslations)="reader.retryTranslations()"
-  />
 </div>

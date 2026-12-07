@@ -72,7 +72,7 @@
               class="translation-option"
               [class.is-selected]="selectedTranslationId() === translation.id"
               [attr.aria-pressed]="selectedTranslationId() === translation.id"
-              (click)="translationSelected.emit(translation.id)"
+              (click)="selectTranslation(translation.id)"
             >
               <span class="translation-name">{{ translation.name }}</span>
               <span class="translation-meta">

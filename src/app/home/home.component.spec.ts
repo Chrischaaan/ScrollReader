@@ -281,7 +281,7 @@ describe('Home', () => {
     expect(jesusEl?.textContent).toBe('Jesu Christi.');
   });
 
-  it('uses the extracted dock and boundary card to navigate between books', async () => {
+  it('uses the unified reader toolbar and boundary card to navigate between books', async () => {
     localStorage.setItem(
       'sr:reading-position',
       JSON.stringify({ book: 'MAT', chapter: 1, verse: 1 }),
@@ -293,8 +293,12 @@ describe('Home', () => {
     fixture.detectChanges();
 
     const bookSelect = (fixture.nativeElement as HTMLElement).querySelector(
-      'sr-reader-dock select#book',
+      'sr-reader-header select#book',
     ) as HTMLSelectElement;
+    expect((fixture.nativeElement as HTMLElement).querySelector('sr-reader-dock')).toBeNull();
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelectorAll('sr-reader-header select#book'),
+    ).toHaveLength(1);
     bookSelect.value = 'MRK';
     bookSelect.dispatchEvent(new Event('change'));
     await fixture.whenStable();
@@ -313,7 +317,7 @@ describe('Home', () => {
     expect(component.reader.currentVerse()?.number).toBe(20);
 
     const chapterSelect = (fixture.nativeElement as HTMLElement).querySelector(
-      'sr-reader-dock select#chapter',
+      'sr-reader-header select#chapter',
     ) as HTMLSelectElement;
     chapterSelect.value = '1';
     chapterSelect.dispatchEvent(new Event('change'));
@@ -360,6 +364,21 @@ describe('Home', () => {
     ).toBeNull();
   });
 
+  it('closes the reader settings menu when clicking outside it', async () => {
+    fixture = TestBed.createComponent(Home);
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    root.querySelector<HTMLButtonElement>('sr-reader-settings-menu .settings-trigger')?.click();
+    fixture.detectChanges();
+    expect(root.querySelector('sr-reader-settings-menu .settings-popover')).not.toBeNull();
+
+    root.querySelector<HTMLElement>('.reader-stage')?.click();
+    fixture.detectChanges();
+    expect(root.querySelector('sr-reader-settings-menu .settings-popover')).toBeNull();
+  });
+
   it('switches the current passage to a selected HelloAO translation', async () => {
     localStorage.setItem(
       'sr:reading-position',
@@ -387,12 +406,18 @@ describe('Home', () => {
     );
     translationButtons.find((button) => button.textContent?.includes('Lutherbibel 1912'))?.click();
     await fixture.whenStable();
+    fixture.detectChanges();
 
     expect(component.reader.selectedTranslationId()).toBe('helloao:deu_l12');
     expect(component.reader.currentVerse()?.number).toBe(2);
     expect(localStorage.getItem('sr:translation')).toBe('helloao:deu_l12');
     expect(apiMock.getBooks).toHaveBeenCalledWith('deu_l12');
     expect(apiMock.getVerses).toHaveBeenCalledWith('MAT', 1, 'deu_l12');
+    expect(
+      (fixture.nativeElement as HTMLElement).querySelector(
+        'sr-reader-settings-menu .settings-popover',
+      ),
+    ).toBeNull();
   });
 
   it('switches to a Bolls translation through the second Bible service', async () => {

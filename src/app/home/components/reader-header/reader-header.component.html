@@ -1,17 +1,58 @@
-<header class="reader-topbar">
-  <div class="location-pill sr-glass">
-    <span class="book-title">{{ bookName() }}</span>
-    <span class="separator" aria-hidden="true">·</span>
-    <span class="chapter-badge">Kapitel {{ chapter() }}</span>
+<header class="reader-header">
+  <div class="reader-toolbar">
+    <sr-reader-settings-menu
+      [versesPerPage]="versesPerPage()"
+      [translations]="translations()"
+      [selectedTranslationId]="selectedTranslationId()"
+      [translationsLoading]="translationsLoading()"
+      [translationsError]="translationsError()"
+      (versesPerPageSelected)="versesPerPageSelected.emit($event)"
+      (translationSelected)="translationSelected.emit($event)"
+      (retryTranslations)="retryTranslations.emit()"
+    />
+
+    <form [formGroup]="form" class="passage-selectors" aria-label="Bibelstelle auswählen">
+      <div class="select-group book-group">
+        <label for="book" class="sr-only">Bibelbuch</label>
+        <select id="book" [formControl]="form.controls.book" class="passage-select book-select">
+          @for (book of books(); track book.id) {
+            <option [value]="book.id">{{ book.commonName }}</option>
+          }
+        </select>
+      </div>
+
+      <div class="select-group chapter-group">
+        <label for="chapter" class="sr-only">Kapitel</label>
+        <select
+          id="chapter"
+          [formControl]="form.controls.chapter"
+          class="passage-select chapter-select"
+        >
+          @for (chapter of chapters(); track chapter) {
+            <option [value]="chapter">Kap. {{ chapter }}</option>
+          }
+        </select>
+      </div>
+    </form>
   </div>
 
-  @if (totalVerses() > 0 && verseNumber() !== null) {
-    <div class="verse-pill sr-glass" aria-live="polite">
-      Vers {{ verseNumber() }} / {{ totalVerses() }}
-    </div>
-  }
-</header>
+  <div class="reading-progress">
+    @if (totalVerses() > 0 && verseNumber() !== null) {
+      <div class="verse-position" aria-live="polite">
+        <span class="verse-current">Vers {{ verseNumber() }}</span>
+        <span class="verse-total">/ {{ totalVerses() }}</span>
+      </div>
+    }
 
-<div class="progress-track" aria-hidden="true">
-  <div class="progress-fill" [style.width.%]="progressPercent()"></div>
-</div>
+    <div
+      class="progress-track"
+      role="progressbar"
+      [attr.aria-label]="'Fortschritt in ' + bookName() + ', Kapitel ' + chapter()"
+      [attr.aria-valuenow]="progressPercent()"
+      aria-valuemin="0"
+      aria-valuemax="100"
+    >
+      <div class="progress-fill" [style.width.%]="progressPercent()"></div>
+    </div>
+  </div>
+</header>

@@ -10,7 +10,6 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ReaderBoundaryCard } from './components/reader-boundary-card/reader-boundary-card.component';
-import { ReaderDock } from './components/reader-dock/reader-dock.component';
 import { ReaderHeader } from './components/reader-header/reader-header.component';
 import { ReaderVersePage } from './components/reader-verse-page/reader-verse-page.component';
 import { ReaderSwiperController, SwiperHostElement } from './reader-swiper.controller';
@@ -22,7 +21,7 @@ import { ReaderSlide, VersesPerPage } from '../reader/reader-navigation.util';
   selector: 'sr-home',
   templateUrl: './home.component.html',
   styleUrl: './home.component.scss',
-  imports: [ReaderBoundaryCard, ReaderDock, ReaderHeader, ReaderVersePage],
+  imports: [ReaderBoundaryCard, ReaderHeader, ReaderVersePage],
   providers: [ReaderSession],
   schemas: [CUSTOM_ELEMENTS_SCHEMA],
 })

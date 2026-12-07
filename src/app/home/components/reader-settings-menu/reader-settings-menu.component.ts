@@ -2,6 +2,9 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  ElementRef,
+  HostListener,
+  inject,
   input,
   output,
   signal,
@@ -17,6 +20,8 @@ import { VersesPerPage } from '../../../reader/reader-navigation.util';
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ReaderSettingsMenu {
+  private readonly elementRef = inject(ElementRef<HTMLElement>);
+
   public readonly versesPerPage = input.required<VersesPerPage>();
   public readonly versesPerPageSelected = output<VersesPerPage>();
   public readonly translations = input<BibleTranslationOption[]>([]);
@@ -67,11 +72,31 @@ export class ReaderSettingsMenu {
   }
 
   /**
+   * Closes the popover when a click lands outside the settings menu.
+   * @param {MouseEvent} event Document click event
+   */
+  @HostListener('document:click', ['$event'])
+  public closeWhenClickingOutside(event: MouseEvent): void {
+    if (event.target instanceof Node && !this.elementRef.nativeElement.contains(event.target)) {
+      this.isOpen.set(false);
+    }
+  }
+
+  /**
    * Emits the selected page size and closes the popover.
    * @param {VersesPerPage} count Number of verses per page
    */
   public selectVerseCount(count: VersesPerPage): void {
     this.versesPerPageSelected.emit(count);
+    this.isOpen.set(false);
+  }
+
+  /**
+   * Emits the selected translation and closes the popover.
+   * @param {string} translationId Selected translation identifier
+   */
+  public selectTranslation(translationId: string): void {
+    this.translationSelected.emit(translationId);
     this.isOpen.set(false);
   }
 
