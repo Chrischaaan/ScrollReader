@@ -23,9 +23,13 @@ export class ReaderTranslationService {
   public readonly selectedTranslationId = signal(this.readSavedTranslationId());
   public readonly isLoading = signal(false);
   public readonly errorMessage = signal<string | null>(null);
-  public readonly selectedTranslation = computed<BibleTranslationOption | undefined>(() =>
-    this.translations().find((translation) => translation.id === this.selectedTranslationId()),
-  );
+  public readonly selectedTranslation = computed<BibleTranslationOption>(() => {
+    const selectedId = this.selectedTranslationId();
+    return (
+      this.translations().find((translation) => translation.id === selectedId) ??
+      this.createFallbackTranslation(selectedId)
+    );
+  });
 
   /**
    * Loads both provider catalogs and validates the saved selection.
@@ -52,16 +56,15 @@ export class ReaderTranslationService {
       tap((translations) => {
         const sortedTranslations = [...translations].sort(
           (left, right) =>
-            left.languageName.localeCompare(right.languageName) || left.name.localeCompare(right.name),
+            left.languageName.localeCompare(right.languageName) ||
+            left.name.localeCompare(right.name),
         );
         this.translations.set(sortedTranslations);
 
         const savedId = this.selectedTranslationId();
         const selection =
           translations.find((translation) => translation.id === savedId) ??
-          translations.find(
-            (translation) => translation.id === DEFAULT_READER_TRANSLATION_ID,
-          ) ??
+          translations.find((translation) => translation.id === DEFAULT_READER_TRANSLATION_ID) ??
           translations[0];
         this.saveSelection(selection.id);
       }),
@@ -119,6 +122,21 @@ export class ReaderTranslationService {
       language: translation.language,
       languageName:
         translation.languageName ?? translation.languageEnglishName ?? translation.language,
+    };
+  }
+
+  private createFallbackTranslation(id: string): BibleTranslationOption {
+    const separatorIndex = id.indexOf(':');
+    const provider = id.startsWith('bolls:') ? 'bolls' : 'helloao';
+    const providerId = id.slice(separatorIndex + 1);
+    return {
+      id,
+      provider,
+      providerId,
+      name: providerId,
+      shortName: providerId,
+      language: '',
+      languageName: '',
     };
   }
 }

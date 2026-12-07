@@ -9,6 +9,7 @@ import {
   Translation,
   TranslationBook,
 } from '@sr/shared/api';
+import { environment } from '../../environments/environment';
 import { of } from 'rxjs';
 import { Home } from './home.component';
 
@@ -148,10 +149,7 @@ const MOCK_VERSES: Record<string, BibleVerse[]> = {
       type: 'verse',
       number: 1,
       content: 'Buch des Geschlechts Jesu Christi.',
-      segments: [
-        { text: 'Buch des Geschlechts ' },
-        { text: 'Jesu Christi.', wordsOfJesus: true },
-      ],
+      segments: [{ text: 'Buch des Geschlechts ' }, { text: 'Jesu Christi.', wordsOfJesus: true }],
     },
     { type: 'verse', number: 2, content: 'Abraham zeugte Isaak.' },
     { type: 'verse', number: 3, content: 'Juda zeugte Perez.' },
@@ -224,6 +222,24 @@ describe('Home', () => {
     expect(component.reader.selectedChapter()).toBe(1);
     expect(component.reader.currentVerseIndex()).toBe(2);
     expect(component.reader.currentVerse()?.number).toBe(3);
+  });
+
+  it('loads the initial passage before fetching translation options', async () => {
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(component.reader.currentVerse()?.number).toBe(1);
+    expect(apiMock.getBooks).toHaveBeenCalledWith('deu_elbbk');
+    expect(apiMock.getAvailableTranslations).not.toHaveBeenCalled();
+
+    const settingsButton = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu .settings-trigger',
+    ) as HTMLButtonElement;
+    settingsButton.click();
+    await fixture.whenStable();
+
+    expect(apiMock.getAvailableTranslations).toHaveBeenCalledTimes(1);
   });
 
   it('computes previous and next targets across book boundaries and navigates both ways', async () => {
@@ -343,6 +359,12 @@ describe('Home', () => {
     ) as HTMLButtonElement;
     settingsButton.click();
     fixture.detectChanges();
+
+    expect(
+      (fixture.nativeElement as HTMLElement)
+        .querySelector('sr-reader-settings-menu .settings-version')
+        ?.textContent?.trim(),
+    ).toBe(`v${environment.appVersion}`);
 
     const twoVersesButton = (fixture.nativeElement as HTMLElement).querySelector(
       'sr-reader-settings-menu button[aria-label="2 Verse pro Ansicht"]',

@@ -196,6 +196,24 @@ test('closes the settings menu after clicking outside', async ({ page }) => {
   await expect(menu.locator('.settings-popover')).toHaveCount(0);
 });
 
+test('loads the passage before requesting the translation catalog', async ({ page }) => {
+  const catalogRequests: string[] = [];
+  page.on('request', (request) => {
+    if (request.url().includes('/available_translations.json')) {
+      catalogRequests.push(request.url());
+    }
+  });
+
+  await page.goto('./');
+  await expect(page.locator('.verse-text').first()).toBeVisible();
+  expect(catalogRequests).toHaveLength(0);
+
+  const menu = page.locator('sr-reader-settings-menu');
+  await menu.getByRole('button', { name: 'Leser-Einstellungen' }).click();
+  await expect(menu.locator('.translation-option').first()).toBeVisible();
+  expect(catalogRequests).toHaveLength(1);
+});
+
 test('switches translation and keeps the current verse in the browser', async ({ page }) => {
   await page.goto('./');
   await selectVersesPerPage(page, 1);

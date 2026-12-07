@@ -48,7 +48,9 @@
         @if (selectedTranslation(); as selected) {
           <p class="selected-translation">
             Aktuell:
-            <strong>{{ selected.name }} ({{ selected.provider === 'bolls' ? 'Bolls' : 'HelloAO' }})</strong>
+            <strong>
+              {{ selected.name }} ({{ selected.provider === 'bolls' ? 'Bolls' : 'HelloAO' }})
+            </strong>
           </p>
         }
 
@@ -91,6 +93,7 @@
           </p>
         }
       }
+      <footer class="settings-version">v{{ appVersion }}</footer>
     </section>
   }
 </div>

@@ -8,7 +8,11 @@ import {
   TranslationBook,
 } from '@sr/shared/api';
 import { Observable, Subject, Subscription } from 'rxjs';
-import { DEFAULT_BOOK_ID, DEFAULT_CHAPTER, ReadingProgressService } from '../../services/reading-progress.service';
+import {
+  DEFAULT_BOOK_ID,
+  DEFAULT_CHAPTER,
+  ReadingProgressService,
+} from '../../services/reading-progress.service';
 import { ReaderPreferencesService } from '../../services/reader-preferences.service';
 import { ReaderTranslationService } from '../../services/reader-translation.service';
 import {
@@ -99,22 +103,44 @@ export class ReaderSession {
 
   /** Loads the saved reading position. */
   public initialize(): void {
-    this.readerTranslation.loadTranslations()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () =>
-          this.loadBooksForPosition(
-            this.initialPosition.book,
-            this.initialPosition.chapter,
-            this.initialPosition.verse,
-          ),
-        error: () =>
-          this.loadBooksForPosition(
-            this.initialPosition.book,
-            this.initialPosition.chapter,
-            this.initialPosition.verse,
-          ),
-      });
+    this.loadBooksForPosition(
+      this.initialPosition.book,
+      this.initialPosition.chapter,
+      this.initialPosition.verse,
+    );
+  }
+
+  /** Loads translation options when the user opens the translation menu. */
+  public loadTranslations(): void {
+    if (
+      this.translations().length > 0 ||
+      this.isTranslationsLoading() ||
+      this.translationsErrorMessage()
+    ) {
+      return;
+    }
+
+    this.loadTranslationCatalog();
+  }
+
+  /**
+   * Selects a book and loads its first chapter.
+   * @param {string} bookId Selected book ID
+   */
+  public selectBook(bookId: string): void {
+    const book = this.books().find((item) => item.id === bookId);
+    const chapter = book?.firstChapterNumber ?? DEFAULT_CHAPTER;
+    this.selectedBookId.set(bookId);
+    this.selectedChapter.set(chapter);
+    this.loadChapter(bookId, chapter, 'first');
+  }
+
+  /**
+   * Loads the selected chapter.
+   * @param {number} chapter Selected chapter number
+   */
+  public selectChapter(chapter: number): void {
+    this.loadChapter(this.selectedBookId(), chapter, 'first');
   }
 
   /** Retries loading either the book list or the current chapter. */
@@ -138,23 +164,33 @@ export class ReaderSession {
   }
 
   /**
-   * Selects a book and loads its first chapter.
-   * @param {string} bookId Selected book ID
+   * Retries loading the providers' translation catalogs.
    */
-  public selectBook(bookId: string): void {
-    const book = this.books().find((item) => item.id === bookId);
-    const chapter = book?.firstChapterNumber ?? DEFAULT_CHAPTER;
-    this.selectedBookId.set(bookId);
-    this.selectedChapter.set(chapter);
-    this.loadChapter(bookId, chapter, 'first');
+  public retryTranslations(): void {
+    if (!this.isTranslationsLoading()) {
+      this.loadTranslationCatalog();
+    }
   }
 
-  /**
-   * Loads the selected chapter.
-   * @param {number} chapter Selected chapter number
-   */
-  public selectChapter(chapter: number): void {
-    this.loadChapter(this.selectedBookId(), chapter, 'first');
+  private loadTranslationCatalog(): void {
+    const previousTranslationId = this.readerTranslation.selectedTranslationId();
+    this.readerTranslation
+      .loadTranslations()
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: () => {
+          if (this.readerTranslation.selectedTranslationId() !== previousTranslationId) {
+            this.loadBooksForPosition(
+              this.selectedBookId(),
+              this.selectedChapter(),
+              this.currentVerse()?.number ?? this.initialPosition.verse,
+            );
+          }
+        },
+        error: () => {
+          // The service exposes the catalog error and retry action in the settings menu.
+        },
+      });
   }
 
   /**
@@ -205,29 +241,6 @@ export class ReaderSession {
     );
   }
 
-  /** Retries loading the providers' translation catalogs. */
-  public retryTranslations(): void {
-    const previousTranslationId = this.readerTranslation.selectedTranslationId();
-    this.readerTranslation
-      .loadTranslations()
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe({
-        next: () => {
-          if (this.readerTranslation.selectedTranslationId() !== previousTranslationId) {
-            this.loadBooksForPosition(
-              this.selectedBookId(),
-              this.selectedChapter(),
-              this.currentVerse()?.number ?? this.initialPosition.verse,
-            );
-          }
-        },
-        error: () =>
-          this.readerTranslation.errorMessage.set(
-            'Die Übersetzungsliste konnte nicht geladen werden.',
-          ),
-      });
-  }
-
   private loadBooksForPosition(bookId: string, chapter: number, landing: LandingPosition): void {
     this.activeBooksSubscription?.unsubscribe();
     this.activeChapterSubscription?.unsubscribe();
@@ -272,7 +285,9 @@ export class ReaderSession {
       },
       error: () => {
         this.isLoading.set(false);
-        this.errorMessage.set('Die Bibeltexte konnten nicht geladen werden. Bitte Verbindung prüfen.');
+        this.errorMessage.set(
+          'Die Bibeltexte konnten nicht geladen werden. Bitte Verbindung prüfen.',
+        );
       },
     });
   }

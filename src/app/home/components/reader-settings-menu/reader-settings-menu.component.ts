@@ -10,6 +10,7 @@ import {
   signal,
 } from '@angular/core';
 import { BibleTranslationOption } from '@sr/shared/api';
+import { APP_ENVIRONMENT } from '../../../../environments/environment';
 import { VersesPerPage } from '../../../reader/reader-navigation.util';
 
 /** Compact reader settings menu for display preferences. */
@@ -21,13 +22,16 @@ import { VersesPerPage } from '../../../reader/reader-navigation.util';
 })
 export class ReaderSettingsMenu {
   private readonly elementRef = inject(ElementRef<HTMLElement>);
+  private readonly environment = inject(APP_ENVIRONMENT);
 
+  public readonly appVersion = this.environment.appVersion;
   public readonly versesPerPage = input.required<VersesPerPage>();
   public readonly versesPerPageSelected = output<VersesPerPage>();
   public readonly translations = input<BibleTranslationOption[]>([]);
   public readonly selectedTranslationId = input.required<string>();
   public readonly translationsLoading = input(false);
   public readonly translationsError = input<string | null>(null);
+  public readonly translationsRequested = output<void>();
   public readonly translationSelected = output<string>();
   public readonly retryTranslations = output<void>();
   public readonly isOpen = signal(false);
@@ -54,21 +58,19 @@ export class ReaderSettingsMenu {
       return translation.language === selected?.language;
     });
   });
-  public readonly visibleTranslations = computed(() =>
-    this.matchingTranslationList().slice(0, 40),
-  );
-  public readonly translationMatchCount = computed(
-    () => this.matchingTranslationList().length,
-  );
+  public readonly visibleTranslations = computed(() => this.matchingTranslationList().slice(0, 40));
+  public readonly translationMatchCount = computed(() => this.matchingTranslationList().length);
   public readonly selectedTranslation = computed(() =>
-    this.translations().find(
-      (translation) => translation.id === this.selectedTranslationId(),
-    ),
+    this.translations().find((translation) => translation.id === this.selectedTranslationId()),
   );
 
   /** Toggles the settings popover. */
   public toggle(): void {
-    this.isOpen.update((open) => !open);
+    const opening = !this.isOpen();
+    this.isOpen.set(opening);
+    if (opening) {
+      this.translationsRequested.emit();
+    }
   }
 
   /**

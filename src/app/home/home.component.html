@@ -22,6 +22,7 @@
     (bookSelected)="reader.selectBook($event)"
     (chapterSelected)="reader.selectChapter($event)"
     (versesPerPageSelected)="setVersesPerPage($event)"
+    (translationsRequested)="reader.loadTranslations()"
     (translationSelected)="reader.selectTranslation($event)"
     (retryTranslations)="reader.retryTranslations()"
   />
@@ -72,5 +73,4 @@
       }
     </swiper-container>
   </main>
-
 </div>

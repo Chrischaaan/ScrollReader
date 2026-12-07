@@ -1,11 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  effect,
-  inject,
-  input,
-  output,
-} from '@angular/core';
+import { ChangeDetectionStrategy, Component, effect, inject, input, output } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { NonNullableFormBuilder, ReactiveFormsModule } from '@angular/forms';
 import { BibleTranslationOption, TranslationBook } from '@sr/shared/api';
@@ -40,6 +33,7 @@ export class ReaderHeader {
   public readonly bookSelected = output<string>();
   public readonly chapterSelected = output<number>();
   public readonly versesPerPageSelected = output<VersesPerPage>();
+  public readonly translationsRequested = output<void>();
   public readonly translationSelected = output<string>();
   public readonly retryTranslations = output<void>();
 

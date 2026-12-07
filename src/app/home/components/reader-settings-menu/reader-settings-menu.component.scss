@@ -68,6 +68,15 @@
   background: var(--sr-border);
 }
 
+.settings-version {
+  margin-top: 0.75rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--sr-border);
+  color: var(--sr-text-muted);
+  font-size: 0.65rem;
+  text-align: right;
+}
+
 .selected-translation {
   margin: -0.25rem 0 0.65rem;
   color: var(--sr-text-muted);
