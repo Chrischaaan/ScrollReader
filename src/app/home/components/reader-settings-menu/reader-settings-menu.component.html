@@ -18,7 +18,10 @@
       class="settings-popover sr-glass"
       aria-label="Leser-Einstellungen"
     >
-      <h2 class="settings-title">Verse pro Ansicht</h2>
+      <div class="settings-heading">
+        <h2 class="settings-title">Verse pro Ansicht</h2>
+        <span class="settings-version">v{{ appVersion }}</span>
+      </div>
       <div class="verse-count-options" aria-label="Anzahl Verse pro Ansicht">
         @for (count of verseCounts; track count) {
           <button
@@ -93,7 +96,6 @@
           </p>
         }
       }
-      <footer class="settings-version">v{{ appVersion }}</footer>
     </section>
   }
 </div>

@@ -5,15 +5,15 @@ import { BibleTranslationOption, TranslationBook } from '@sr/shared/api';
 import { VersesPerPage } from '../../../reader/reader-navigation.util';
 import { ReaderSettingsMenu } from '../reader-settings-menu/reader-settings-menu.component';
 
-/** Unified reader toolbar for passage navigation, progress, and reader settings. */
+/** Reader controls for passage navigation, progress, and reader settings. */
 @Component({
-  selector: 'sr-reader-header',
-  templateUrl: './reader-header.component.html',
-  styleUrl: './reader-header.component.scss',
+  selector: 'sr-reader-controls',
+  templateUrl: './reader-controls.component.html',
+  styleUrl: './reader-controls.component.scss',
   imports: [ReactiveFormsModule, ReaderSettingsMenu],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class ReaderHeader {
+export class ReaderControls {
   private readonly formBuilder = inject(NonNullableFormBuilder);
 
   public readonly books = input<TranslationBook[]>([]);

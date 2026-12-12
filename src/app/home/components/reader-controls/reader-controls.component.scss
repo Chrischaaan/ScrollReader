@@ -3,14 +3,15 @@
   z-index: 2;
   flex: 0 0 auto;
   display: block;
-  padding: 0.55rem 0.75rem 0;
+  padding: 0 0.75rem 0.55rem;
 }
 
-.reader-header {
+.reader-controls {
+  position: relative;
   padding: 0.4rem 0.55rem 0.55rem;
   border: 1px solid var(--sr-border);
   border-radius: 1.25rem;
-  background: var(--sr-surface-strong);
+  background: var(--sr-control-surface);
   box-shadow: var(--sr-shadow);
 }
 
@@ -139,7 +140,7 @@
     padding-left: 0.5rem;
   }
 
-  .reader-header {
+  .reader-controls {
     padding-right: 0.4rem;
     padding-left: 0.4rem;
   }

@@ -309,11 +309,11 @@ describe('Home', () => {
     fixture.detectChanges();
 
     const bookSelect = (fixture.nativeElement as HTMLElement).querySelector(
-      'sr-reader-header select#book',
+      'sr-reader-controls select#book',
     ) as HTMLSelectElement;
     expect((fixture.nativeElement as HTMLElement).querySelector('sr-reader-dock')).toBeNull();
     expect(
-      (fixture.nativeElement as HTMLElement).querySelectorAll('sr-reader-header select#book'),
+      (fixture.nativeElement as HTMLElement).querySelectorAll('sr-reader-controls select#book'),
     ).toHaveLength(1);
     bookSelect.value = 'MRK';
     bookSelect.dispatchEvent(new Event('change'));
@@ -333,7 +333,7 @@ describe('Home', () => {
     expect(component.reader.currentVerse()?.number).toBe(20);
 
     const chapterSelect = (fixture.nativeElement as HTMLElement).querySelector(
-      'sr-reader-header select#chapter',
+      'sr-reader-controls select#chapter',
     ) as HTMLSelectElement;
     chapterSelect.value = '1';
     chapterSelect.dispatchEvent(new Event('change'));
@@ -360,11 +360,11 @@ describe('Home', () => {
     settingsButton.click();
     fixture.detectChanges();
 
-    expect(
-      (fixture.nativeElement as HTMLElement)
-        .querySelector('sr-reader-settings-menu .settings-version')
-        ?.textContent?.trim(),
-    ).toBe(`v${environment.appVersion}`);
+    const settingsVersion = (fixture.nativeElement as HTMLElement).querySelector(
+      'sr-reader-settings-menu .settings-version',
+    );
+    expect(settingsVersion?.textContent?.trim()).toBe(`v${environment.appVersion}`);
+    expect(settingsVersion?.closest('.settings-heading')).not.toBeNull();
 
     const twoVersesButton = (fixture.nativeElement as HTMLElement).querySelector(
       'sr-reader-settings-menu button[aria-label="2 Verse pro Ansicht"]',

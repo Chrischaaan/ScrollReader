@@ -3,14 +3,14 @@
 }
 
 .settings-menu {
-  position: relative;
+  position: static;
 }
 
 .settings-trigger,
 .verse-count-option {
   border: 1px solid var(--sr-border);
   color: var(--sr-text);
-  background: var(--sr-surface-strong);
+  background: var(--sr-control-surface);
   cursor: pointer;
 }
 
@@ -38,23 +38,36 @@
 
 .settings-popover.sr-glass {
   position: absolute;
+  right: 0;
+  bottom: calc(100% + 1px);
   left: 0;
-  top: calc(100% + 0.65rem);
   z-index: 4;
-  width: max-content;
-  width: min(20rem, calc(100vw - 2rem));
+  box-sizing: border-box;
   padding: 0.9rem;
-  border-radius: 1rem;
+  border: 1px solid var(--sr-border);
+  border-radius: 1.25rem;
   max-height: min(70dvh, 34rem);
+  overflow-x: hidden;
   overflow-y: auto;
-  background: var(--sr-bg);
+  background: var(--sr-control-surface);
   box-shadow: var(--sr-shadow);
+}
+
+.settings-heading {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  margin-bottom: 0.65rem;
 }
 
 .settings-title {
   margin: 0 0 0.65rem;
   font-size: 0.85rem;
   font-weight: 600;
+}
+
+.settings-heading .settings-title {
+  margin: 0;
 }
 
 .verse-count-options {
@@ -69,12 +82,11 @@
 }
 
 .settings-version {
-  margin-top: 0.75rem;
-  padding-top: 0.5rem;
-  border-top: 1px solid var(--sr-border);
+  margin-left: auto;
   color: var(--sr-text-muted);
   font-size: 0.65rem;
   text-align: right;
+  white-space: nowrap;
 }
 
 .selected-translation {
@@ -112,16 +124,20 @@
 
 .translation-options {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.25rem;
+  min-width: 0;
   max-height: 12rem;
   overflow-y: auto;
 }
 
 .translation-option {
+  box-sizing: border-box;
   display: flex;
   flex-direction: column;
   gap: 0.15rem;
   width: 100%;
+  min-width: 0;
   padding: 0.5rem 0.6rem;
   border: 1px solid transparent;
   border-radius: 0.65rem;
@@ -144,6 +160,8 @@
 
 .translation-name {
   overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
   font-size: 0.8rem;
   font-weight: 600;
   text-overflow: ellipsis;
@@ -154,6 +172,7 @@
 .translation-message {
   color: var(--sr-text-muted);
   font-size: 0.7rem;
+  overflow-wrap: anywhere;
 }
 
 .translation-message {

@@ -165,9 +165,9 @@ async function waitForSwiperToSettle(page: Page): Promise<void> {
 test('navigates to one book and chapter selector in the reader toolbar', async ({ page }) => {
   await page.goto('./');
 
-  const header = page.locator('sr-reader-header');
-  const bookSelect = header.locator('select#book');
-  const chapterSelect = header.locator('select#chapter');
+  const controls = page.locator('sr-reader-controls');
+  const bookSelect = controls.locator('select#book');
+  const chapterSelect = controls.locator('select#chapter');
 
   await expect(bookSelect).toHaveCount(1);
   await expect(chapterSelect).toHaveCount(1);
@@ -277,8 +277,8 @@ test('scrolls across the next and previous book boundaries', async ({ page }) =>
   await page.goto('./');
   await selectVersesPerPage(page, 1);
 
-  const header = page.locator('sr-reader-header');
-  await header.locator('select#chapter').selectOption('2');
+  const controls = page.locator('sr-reader-controls');
+  await controls.locator('select#chapter').selectOption('2');
   await expect(page.locator('.verse-current')).toHaveText('Vers 1');
   await page.locator('.reader-stage').hover();
 
@@ -288,13 +288,13 @@ test('scrolls across the next and previous book boundaries', async ({ page }) =>
     await waitForSwiperToSettle(page);
   }
   await page.mouse.wheel(0, 500);
-  await expect(header.locator('select#book')).toHaveValue('MRK');
-  await expect(header.locator('select#chapter')).toHaveValue('1');
+  await expect(controls.locator('select#book')).toHaveValue('MRK');
+  await expect(controls.locator('select#chapter')).toHaveValue('1');
   await expect(page.locator('.verse-current')).toHaveText('Vers 1');
 
   await page.mouse.wheel(0, -500);
-  await expect(header.locator('select#book')).toHaveValue('MAT');
-  await expect(header.locator('select#chapter')).toHaveValue('2');
+  await expect(controls.locator('select#book')).toHaveValue('MAT');
+  await expect(controls.locator('select#chapter')).toHaveValue('2');
   await expect(page.locator('.verse-current')).toHaveText('Vers 3');
 });
 
@@ -336,9 +336,47 @@ test('keeps the navigation and settings controls visible on a narrow phone viewp
   await page.goto('./');
 
   await expect(page.locator('sr-reader-settings-menu .settings-trigger')).toBeInViewport();
-  await expect(page.locator('sr-reader-header select#book')).toBeInViewport();
-  await expect(page.locator('sr-reader-header select#chapter')).toBeInViewport();
+  const controls = page.locator('sr-reader-controls');
+  await expect(controls.locator('select#book')).toBeInViewport();
+  await expect(controls.locator('select#chapter')).toBeInViewport();
+  const controlsBox = await controls.boundingBox();
+  const stageBox = await page.locator('.reader-stage').boundingBox();
+  const chapterBox = await controls.locator('select#chapter').boundingBox();
+  const settingsBox = await page.locator('sr-reader-settings-menu .settings-trigger').boundingBox();
+  expect(controlsBox).not.toBeNull();
+  expect(stageBox).not.toBeNull();
+  expect(chapterBox).not.toBeNull();
+  expect(settingsBox).not.toBeNull();
+  expect(stageBox!.y + stageBox!.height).toBeLessThanOrEqual(controlsBox!.y + 1);
+  expect(settingsBox!.x).toBeGreaterThan(chapterBox!.x + chapterBox!.width);
+  expect(controlsBox!.y + controlsBox!.height).toBeGreaterThanOrEqual(800 - 2);
+
+  await page.locator('sr-reader-settings-menu .settings-trigger').click();
+  const headerBox = await controls.locator('nav#reader-navigation').boundingBox();
+  const popover = page.locator('sr-reader-settings-menu .settings-popover');
+  await expect(popover).toBeVisible();
+  const popoverBox = await popover.boundingBox();
+  expect(headerBox).not.toBeNull();
+  expect(popoverBox).not.toBeNull();
+  expect(popoverBox!.x).toBeCloseTo(headerBox!.x + 1, 0);
+  expect(popoverBox!.x + popoverBox!.width).toBeCloseTo(
+    headerBox!.x + headerBox!.width - 1,
+    0,
+  );
+  expect(popoverBox!.y + popoverBox!.height).toBeCloseTo(headerBox!.y, 0);
+
+  const longTranslationName = page.locator('.translation-name').first();
+  await expect(longTranslationName).toBeVisible();
+  await longTranslationName.evaluate((element) => {
+    element.textContent = 'SehrLangeÜbersetzung'.repeat(20);
+  });
   await expect
     .poll(() => page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth))
+    .toBe(true);
+  const options = page.locator('.translation-options');
+  await expect
+    .poll(() =>
+      options.evaluate((element) => element.scrollWidth <= element.clientWidth),
+    )
     .toBe(true);
 });
