@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1796682785623,
+  "timestamp": 1797079430778,
   "index": "/ScrollReader/index.html",
   "assetGroups": [
     {
@@ -13,29 +13,22 @@
       "urls": [
         "/ScrollReader/favicon.ico",
         "/ScrollReader/index.html",
-        "/ScrollReader/main-GBD5NUYU.js",
+        "/ScrollReader/main-QC4WS3XV.js",
         "/ScrollReader/manifest.webmanifest",
-        "/ScrollReader/styles-AU7XSIYP.css"
+        "/ScrollReader/styles-2X6Y3KZ3.css"
       ],
       "patterns": []
     },
     {
       "name": "assets",
-      "installMode": "prefetch",
-      "updateMode": "prefetch",
+      "installMode": "lazy",
+      "updateMode": "lazy",
       "cacheQueryOptions": {
         "ignoreVary": true
       },
       "urls": [
-        "/ScrollReader/icons/ScrollReader.png",
-        "/ScrollReader/icons/ScrollReader128.png",
-        "/ScrollReader/icons/ScrollReader144.png",
-        "/ScrollReader/icons/ScrollReader152.png",
         "/ScrollReader/icons/ScrollReader192.png",
-        "/ScrollReader/icons/ScrollReader384.png",
-        "/ScrollReader/icons/ScrollReader512.png",
-        "/ScrollReader/icons/ScrollReader72.png",
-        "/ScrollReader/icons/ScrollReader96.png"
+        "/ScrollReader/icons/ScrollReader512.png"
       ],
       "patterns": []
     }
@@ -57,19 +50,12 @@
   ],
   "hashTable": {
     "/ScrollReader/favicon.ico": "d1887f373a30153b5a63ae12a76f3a62f49db6bc",
-    "/ScrollReader/icons/ScrollReader.png": "df1a68823885624a8cde090d8efde2dff0830466",
-    "/ScrollReader/icons/ScrollReader128.png": "61ba80f12a369d27ad275a168d644e123d2fbc9e",
-    "/ScrollReader/icons/ScrollReader144.png": "d38c5b9286ff33cf2b687bcf449ec2c3c7f38de4",
-    "/ScrollReader/icons/ScrollReader152.png": "6c32c981f742677d503f2359d52f4dd1208346c0",
     "/ScrollReader/icons/ScrollReader192.png": "8dfb1aa4571de41c5238aa2751b945c578cb52aa",
-    "/ScrollReader/icons/ScrollReader384.png": "371bd7e70078643cc0ad3418d48e3d7155ee1395",
     "/ScrollReader/icons/ScrollReader512.png": "ae42ef770335f09ee9bd683785dddb83305e513c",
-    "/ScrollReader/icons/ScrollReader72.png": "0d73ff439d0124fc3c7886964bebd65b065a0ece",
-    "/ScrollReader/icons/ScrollReader96.png": "48dd99d52123e73d345ed6419bb7d5e652dd0f12",
-    "/ScrollReader/index.html": "081c1f06cd5353d7b18806cad346b4bd7ddc54ea",
-    "/ScrollReader/main-GBD5NUYU.js": "916e4997876f78b263445eb411cc69f8d31a09bc",
-    "/ScrollReader/manifest.webmanifest": "3d3032f45e9d180fef8cf7ea97bd2e402ed8bb10",
-    "/ScrollReader/styles-AU7XSIYP.css": "eb7a27c8c5fe83313bc45c0a7ae177598000e0fc"
+    "/ScrollReader/index.html": "6b30982dc6f6d47674717fce17ec18ffa6641f78",
+    "/ScrollReader/main-QC4WS3XV.js": "6cd423d03b1dff6c06b3fd5324e686e4ddc32959",
+    "/ScrollReader/manifest.webmanifest": "bb72c795be9efb224544a239ac27a4d71170e7f3",
+    "/ScrollReader/styles-2X6Y3KZ3.css": "55467dcd536b00e1c98da175a0ee2edae85d8d37"
   },
   "navigationUrls": [
     {
