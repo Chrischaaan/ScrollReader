@@ -19,8 +19,8 @@
     },
     {
       "name": "assets",
-      "installMode": "prefetch",
-      "updateMode": "prefetch",
+      "installMode": "lazy",
+      "updateMode": "lazy",
       "resources": {
         "files": ["/**/*.(svg|cur|jpg|jpeg|png|apng|webp|avif|gif|otf|ttf|woff|woff2)"]
       }
@@ -29,7 +29,11 @@
   "dataGroups": [
     {
       "name": "bible-api",
-      "urls": ["https://bible.helloao.org/api/**"],
+      "urls": [
+        "https://bible.helloao.org/api/**",
+        "https://bolls.life/get-books/**",
+        "https://bolls.life/get-text/**"
+      ],
       "cacheConfig": {
         "strategy": "performance",
         "maxSize": 250,

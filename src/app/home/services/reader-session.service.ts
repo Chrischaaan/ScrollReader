@@ -214,6 +214,7 @@ export class ReaderSession {
   public setActiveVerse(index: number, verseNumber: number): void {
     this.currentVerseIndex.set(index);
     this.readingProgress.save(this.selectedBookId(), this.selectedChapter(), verseNumber);
+    this.prefetchAdjacentChaptersForCurrentVerse();
   }
 
   /**
@@ -254,6 +255,7 @@ export class ReaderSession {
       return;
     }
 
+    this.prefetchVerses(translation, bookId, chapter);
     this.activeBooksSubscription = this.getBooks(translation).subscribe({
       next: (books) => {
         this.books.set(books);
@@ -320,7 +322,7 @@ export class ReaderSession {
         this.isLoading.set(false);
         this.isBoundaryLoading.set(false);
         this.chapterLoadedSubject.next(index);
-        this.prefetchAdjacentChapters();
+        this.prefetchAdjacentChaptersForCurrentVerse();
       },
       error: () => {
         this.isLoading.set(false);
@@ -330,13 +332,28 @@ export class ReaderSession {
     });
   }
 
-  private prefetchAdjacentChapters(): void {
-    for (const target of [this.previousTarget(), this.nextTarget()]) {
+  private prefetchAdjacentChaptersForCurrentVerse(): void {
+    const verses = this.verses();
+    const currentIndex = this.currentVerseIndex();
+    if (verses.length === 0) {
+      return;
+    }
+
+    const targets: (ChapterTarget | null)[] = [];
+    if (currentIndex < 3) {
+      targets.push(this.previousTarget());
+    }
+    if (verses.length - currentIndex - 1 < 3) {
+      targets.push(this.nextTarget());
+    }
+
+    const translation = this.readerTranslation.selectedTranslation();
+    if (!translation) {
+      return;
+    }
+    for (const target of targets) {
       if (target) {
-        const translation = this.readerTranslation.selectedTranslation();
-        if (translation) {
-          this.prefetchVerses(translation, target.book.id, target.chapter);
-        }
+        this.prefetchVerses(translation, target.book.id, target.chapter);
       }
     }
   }

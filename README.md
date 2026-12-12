@@ -1,6 +1,6 @@
 # ScrollReaderApp
 
-![ScrollReader Logo](public\icons\ScrollReader144.png)
+![ScrollReader Logo](public/icons/ScrollReader192.png)
 
 Anwendung zum Lesen von Bibelversen mittels scrollen wie bei YouTube Shorts.
 

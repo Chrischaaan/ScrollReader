@@ -154,6 +154,14 @@ const MOCK_VERSES: Record<string, BibleVerse[]> = {
     { type: 'verse', number: 2, content: 'Abraham zeugte Isaak.' },
     { type: 'verse', number: 3, content: 'Juda zeugte Perez.' },
   ],
+  'MAT:2': Array.from(
+    { length: 10 },
+    (_, index): BibleVerse => ({
+      type: 'verse',
+      number: index + 1,
+      content: `Vers ${index + 1}`,
+    }),
+  ),
   'MAT:28': [
     { type: 'verse', number: 19, content: 'Geht nun hin und macht alle Nationen zu Jüngern.' },
     { type: 'verse', number: 20, content: 'Siehe, ich bin bei euch alle Tage.' },
@@ -240,6 +248,38 @@ describe('Home', () => {
     await fixture.whenStable();
 
     expect(apiMock.getAvailableTranslations).toHaveBeenCalledTimes(1);
+  });
+
+  it('starts the saved chapter request alongside books and avoids distant chapter prefetches', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 2, verse: 5 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(apiMock.prefetchVerses).toHaveBeenCalledWith('MAT', 2, 'deu_elbbk');
+    expect(apiMock.prefetchVerses.mock.invocationCallOrder[0]).toBeLessThan(
+      apiMock.getBooks.mock.invocationCallOrder[0],
+    );
+    expect(apiMock.prefetchVerses).toHaveBeenCalledTimes(1);
+  });
+
+  it('prefetches adjacent chapters only when the selected three-verse range crosses a boundary', async () => {
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'MAT', chapter: 1, verse: 1 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+
+    expect(apiMock.prefetchVerses).toHaveBeenCalledWith('MAT', 1, 'deu_elbbk');
+    expect(apiMock.prefetchVerses).toHaveBeenCalledWith('MAL', 4, 'deu_elbbk');
+    expect(apiMock.prefetchVerses).toHaveBeenCalledWith('MAT', 2, 'deu_elbbk');
   });
 
   it('computes previous and next targets across book boundaries and navigates both ways', async () => {
