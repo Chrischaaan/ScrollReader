@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1797079430778,
+  "timestamp": 1797080085123,
   "index": "/ScrollReader/index.html",
   "assetGroups": [
     {
@@ -13,7 +13,7 @@
       "urls": [
         "/ScrollReader/favicon.ico",
         "/ScrollReader/index.html",
-        "/ScrollReader/main-QC4WS3XV.js",
+        "/ScrollReader/main-V246N3EP.js",
         "/ScrollReader/manifest.webmanifest",
         "/ScrollReader/styles-2X6Y3KZ3.css"
       ],
@@ -37,7 +37,9 @@
     {
       "name": "bible-api",
       "patterns": [
-        "https:\\/\\/bible\\.helloao\\.org\\/api\\/.*"
+        "https:\\/\\/bible\\.helloao\\.org\\/api\\/.*",
+        "https:\\/\\/bolls\\.life\\/get-books\\/.*",
+        "https:\\/\\/bolls\\.life\\/get-text\\/.*"
       ],
       "strategy": "performance",
       "maxSize": 250,
@@ -52,8 +54,8 @@
     "/ScrollReader/favicon.ico": "d1887f373a30153b5a63ae12a76f3a62f49db6bc",
     "/ScrollReader/icons/ScrollReader192.png": "8dfb1aa4571de41c5238aa2751b945c578cb52aa",
     "/ScrollReader/icons/ScrollReader512.png": "ae42ef770335f09ee9bd683785dddb83305e513c",
-    "/ScrollReader/index.html": "6b30982dc6f6d47674717fce17ec18ffa6641f78",
-    "/ScrollReader/main-QC4WS3XV.js": "6cd423d03b1dff6c06b3fd5324e686e4ddc32959",
+    "/ScrollReader/index.html": "40812f6dcf75f39809b6561230fe116be1c52608",
+    "/ScrollReader/main-V246N3EP.js": "870fe5c47d0193565ffe2cdaaf6472114a79e5c6",
     "/ScrollReader/manifest.webmanifest": "bb72c795be9efb224544a239ac27a4d71170e7f3",
     "/ScrollReader/styles-2X6Y3KZ3.css": "55467dcd536b00e1c98da175a0ee2edae85d8d37"
   },
