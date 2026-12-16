@@ -10,7 +10,7 @@ import {
   TranslationBook,
 } from '@sr/shared/api';
 import { environment } from '../../environments/environment';
-import { of } from 'rxjs';
+import { of, Subject } from 'rxjs';
 import { Home } from './home.component';
 
 const MOCK_BOOKS: TranslationBook[] = [
@@ -52,6 +52,19 @@ const MOCK_BOOKS: TranslationBook[] = [
     lastChapterNumber: 16,
     lastChapterApiLink: '/api/deu_elbbk/MRK/16.json',
     totalNumberOfVerses: 678,
+  },
+  {
+    id: 'REV',
+    name: 'Offenbarung',
+    commonName: 'Offenbarung',
+    title: 'Offenbarung',
+    order: 66,
+    numberOfChapters: 22,
+    firstChapterNumber: 1,
+    firstChapterApiLink: '/api/deu_elbbk/REV/1.json',
+    lastChapterNumber: 22,
+    lastChapterApiLink: '/api/deu_elbbk/REV/22.json',
+    totalNumberOfVerses: 404,
   },
 ];
 
@@ -167,6 +180,24 @@ const MOCK_VERSES: Record<string, BibleVerse[]> = {
     { type: 'verse', number: 20, content: 'Siehe, ich bin bei euch alle Tage.' },
   ],
   'MRK:1': [{ type: 'verse', number: 1, content: 'Anfang des Evangeliums Jesu Christi.' }],
+  'REV:4': [
+    ...Array.from(
+      { length: 4 },
+      (_, index): BibleVerse => ({
+        type: 'verse',
+        number: index + 1,
+        content: `Vers ${index + 1}`,
+      }),
+    ),
+  ],
+  'REV:7': Array.from(
+    { length: 17 },
+    (_, index): BibleVerse => ({
+      type: 'verse',
+      number: index + 1,
+      content: `Kapitel 7, Vers ${index + 1}`,
+    }),
+  ),
 };
 
 describe('Home', () => {
@@ -506,5 +537,56 @@ describe('Home', () => {
     expect(component.reader.selectedTranslationId()).toBe('bolls:HFA');
     expect(bollsApiMock.getBooks).toHaveBeenCalledWith('HFA');
     expect(bollsApiMock.getVerses).toHaveBeenCalledWith('HFA', 'MAT', 1);
+  });
+
+  it('hides the previous chapter while loading and retries the requested chapter after a failure', async () => {
+    localStorage.setItem('sr:translation', 'bolls:HFA');
+    localStorage.setItem(
+      'sr:reading-position',
+      JSON.stringify({ book: 'REV', chapter: 7, verse: 17 }),
+    );
+
+    fixture = TestBed.createComponent(Home);
+    component = fixture.componentInstance;
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    const root = fixture.nativeElement as HTMLElement;
+    expect(component.reader.currentVerse()?.content).toBe('Kapitel 7, Vers 17');
+    expect(root.querySelector('.verse-position')?.textContent?.replace(/\s+/g, '')).toBe(
+      'Vers17/17',
+    );
+
+    const chapterFourRequest = new Subject<BibleVerse[]>();
+    bollsApiMock.getVerses.mockReturnValue(chapterFourRequest);
+    component.reader.selectChapter(4);
+    fixture.detectChanges();
+
+    expect(component.reader.selectedChapter()).toBe(4);
+    expect(component.reader.verses()).toEqual([]);
+    expect(component.reader.isLoading()).toBe(true);
+    expect(root.querySelector('.verse-swiper')?.classList.contains('is-hidden')).toBe(true);
+    expect(root.querySelector('.verse-number')).toBeNull();
+
+    chapterFourRequest.error(new Error('offline'));
+    fixture.detectChanges();
+
+    expect(component.reader.errorMessage()).toBe('Dieses Kapitel konnte gerade nicht geladen werden.');
+    expect(component.reader.verses()).toEqual([]);
+    expect(root.querySelector('.verse-number')).toBeNull();
+
+    bollsApiMock.getVerses.mockImplementation(
+      (translationId: string, bookId: string, chapter: number) =>
+        of(MOCK_VERSES[`${bookId}:${chapter}`] ?? []),
+    );
+    component.reader.retryLoad();
+    await fixture.whenStable();
+    fixture.detectChanges();
+
+    expect(bollsApiMock.getVerses).toHaveBeenLastCalledWith('HFA', 'REV', 4);
+    expect(component.reader.currentVerse()?.content).toBe('Vers 1');
+    expect(root.querySelector('.verse-position')?.textContent?.replace(/\s+/g, '')).toBe(
+      'Vers1/4',
+    );
   });
 });

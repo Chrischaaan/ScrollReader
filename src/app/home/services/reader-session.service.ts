@@ -40,6 +40,7 @@ export class ReaderSession {
   private activeChapterSubscription?: Subscription;
   private activeBooksSubscription?: Subscription;
   private loadedTranslationId?: string;
+  private retryLanding: LandingPosition = 'first';
 
   public readonly chapterLoaded$ = this.chapterLoadedSubject.asObservable();
   public readonly books = signal<TranslationBook[]>([]);
@@ -56,11 +57,9 @@ export class ReaderSession {
   public readonly isTranslationsLoading = this.readerTranslation.isLoading;
   public readonly translationsErrorMessage = this.readerTranslation.errorMessage;
 
-  public readonly showInitialLoader = computed(
-    () => this.isLoading() && this.verses().length === 0,
-  );
+  public readonly showLoadingIndicator = computed(() => this.isLoading());
   public readonly isStageHidden = computed(
-    () => Boolean(this.errorMessage()) || this.showInitialLoader(),
+    () => Boolean(this.errorMessage()) || this.isLoading(),
   );
   public readonly currentBook = computed(() =>
     this.books().find((book) => book.id === this.selectedBookId()),
@@ -130,8 +129,6 @@ export class ReaderSession {
   public selectBook(bookId: string): void {
     const book = this.books().find((item) => item.id === bookId);
     const chapter = book?.firstChapterNumber ?? DEFAULT_CHAPTER;
-    this.selectedBookId.set(bookId);
-    this.selectedChapter.set(chapter);
     this.loadChapter(bookId, chapter, 'first');
   }
 
@@ -152,15 +149,11 @@ export class ReaderSession {
       this.loadBooksForPosition(
         this.selectedBookId(),
         this.selectedChapter(),
-        this.currentVerse()?.number ?? this.initialPosition.verse,
+        this.retryLanding,
       );
       return;
     }
-    this.loadChapter(
-      this.selectedBookId(),
-      this.selectedChapter(),
-      this.currentVerse()?.number ?? 1,
-    );
+    this.loadChapter(this.selectedBookId(), this.selectedChapter(), this.retryLanding);
   }
 
   /**
@@ -213,6 +206,7 @@ export class ReaderSession {
    */
   public setActiveVerse(index: number, verseNumber: number): void {
     this.currentVerseIndex.set(index);
+    this.retryLanding = verseNumber;
     this.readingProgress.save(this.selectedBookId(), this.selectedChapter(), verseNumber);
     this.prefetchAdjacentChaptersForCurrentVerse();
   }
@@ -247,6 +241,9 @@ export class ReaderSession {
     this.activeChapterSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    this.verses.set([]);
+    this.currentVerseIndex.set(0);
+    this.retryLanding = landing;
 
     const translation = this.readerTranslation.selectedTranslation();
     if (!translation) {
@@ -303,6 +300,11 @@ export class ReaderSession {
     this.activeChapterSubscription?.unsubscribe();
     this.isLoading.set(true);
     this.errorMessage.set(null);
+    this.selectedBookId.set(bookId);
+    this.selectedChapter.set(chapter);
+    this.verses.set([]);
+    this.currentVerseIndex.set(0);
+    this.retryLanding = landing;
 
     if (!translation) {
       this.isLoading.set(false);
@@ -318,6 +320,7 @@ export class ReaderSession {
 
         const index = resolveTargetVerseIndex(verses, landing);
         this.currentVerseIndex.set(index);
+        this.retryLanding = verses[index]?.number ?? 'first';
         this.readingProgress.save(bookId, chapter, verses[index]?.number ?? 1);
         this.isLoading.set(false);
         this.isBoundaryLoading.set(false);
